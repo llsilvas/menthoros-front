@@ -239,6 +239,23 @@ test.describe('Coach — lista principal do inbox', () => {
     expect(fonte).toBeGreaterThanOrEqual(14)
   })
 
+  /**
+   * add-pain-attention-signal 1f.3: o motivo novo vem do backend. Sem o front conhecê-lo, a linha
+   * mostraria "undefined" e o CTA cairia em "Abrir plano"; com dor, a ação é conversar.
+   */
+  test('dor recorrente mostra o rótulo e o CTA é contatar o atleta', async ({ page }) => {
+    await mockarDashboard(page, {
+      attentionQueue: [{ ...ANA_EM_ALERTA, primaryReason: 'DOR_RECORRENTE' }],
+    })
+    await page.goto(INBOX_URL)
+
+    const linha = page.getByRole('button', { name: /ana fora da pagina/i })
+    await expect(linha).toContainText(/dor recorrente · sinal há \d+ dias?/i)
+
+    await linha.click()
+    await expect(page.getByTestId('inbox-cta-primario')).toHaveText(/contatar atleta/i)
+  })
+
   test('o CTA fica visível sem rolar a página', async ({ page }) => {
     await mockarDashboard(page)
     await page.goto(INBOX_URL)
