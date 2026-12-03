@@ -76,6 +76,28 @@ describe('resolvePrimaryAction', () => {
     expect(acao.kind).toBe('contatar-atleta');
   });
 
+  /** Com dor relatada, conversa antes de carga: o coach fala com o atleta antes de mexer no plano. */
+  it('dor recorrente leva a contatar o atleta', () => {
+    const acao = resolvePrimaryAction({
+      planReviewStatus: null,
+      planId: null,
+      attention: atencao({ reason: 'DOR_RECORRENTE' }),
+    });
+
+    expect(acao.kind).toBe('contatar-atleta');
+  });
+
+  /** Exceção da spec: a revisão do plano é onde o coach ajusta a carga, então aprovar continua primeiro. */
+  it('dor recorrente com plano aguardando revisão mantém aprovar plano', () => {
+    const acao = resolvePrimaryAction({
+      planReviewStatus: 'AGUARDANDO_REVISAO',
+      planId: 'p1',
+      attention: atencao({ reason: 'DOR_RECORRENTE' }),
+    });
+
+    expect(acao.kind).toBe('aprovar-plano');
+  });
+
   it('nunca devolve ausência de ação', () => {
     const entradas = [
       SEM_SINAL,
@@ -135,6 +157,13 @@ describe('montarRascunhoContato', () => {
 
     expect(texto).toContain('Ana Silva');
     expect(texto).not.toMatch(/\bnull\b|\b0 dias\b|undefined/);
+  });
+
+  it('dor recorrente usa o texto sem termo clínico e sem undefined', () => {
+    const texto = montarRascunhoContato('Ana Silva', atencao({ reason: 'DOR_RECORRENTE', recencyDays: null }));
+
+    expect(texto).toContain('notei relatos de desconforto em mais de um treino recente.');
+    expect(texto).not.toContain('undefined');
   });
 
   it('sem sinal, ainda produz uma mensagem utilizável', () => {
