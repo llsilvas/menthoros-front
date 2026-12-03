@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePrimaryAction, resolveActionAvailability, montarRascunhoContato, REASON_LABEL } from './coachInboxHelpers';
+import { resolvePrimaryAction, resolveActionAvailability, montarRascunhoContato } from './coachInboxHelpers';
 import type { AttentionInfo } from '../adapters/coachInboxAdapters';
 
 const SEM_SINAL = { planReviewStatus: null, planId: null, attention: null };
@@ -164,10 +164,6 @@ describe('montarRascunhoContato', () => {
 
     expect(texto).toContain('notei relatos de desconforto em mais de um treino recente.');
     expect(texto).not.toContain('undefined');
-  });
-
-  it('dor recorrente tem rótulo curto próprio', () => {
-    expect(REASON_LABEL.DOR_RECORRENTE).toBe('Dor recorrente');
   });
 
   it('sem sinal, ainda produz uma mensagem utilizável', () => {

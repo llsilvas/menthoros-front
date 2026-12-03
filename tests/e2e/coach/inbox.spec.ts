@@ -240,7 +240,7 @@ test.describe('Coach — lista principal do inbox', () => {
   })
 
   /**
-   * add-pain-attention-signal 1f.3: o motivo novo vem do backend. Sem o front conhecê-lo, a linha
+   * Motivo vindo do backend que o front precisa conhecer. Sem isso, a linha
    * mostraria "undefined" e o CTA cairia em "Abrir plano"; com dor, a ação é conversar.
    */
   test('dor recorrente mostra o rótulo e o CTA é contatar o atleta', async ({ page }) => {
