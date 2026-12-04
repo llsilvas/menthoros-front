@@ -82,9 +82,9 @@ export interface PrimaryActionInput {
 /**
  * Motivos que se resolvem **conversando** com o atleta. Sobrecarga e zonas vencidas se resolvem
  * ajustando o plano — mandar o coach conversar nesses casos gasta a ação primária com a coisa
- * errada.
+ * errada. Dor recorrente entra aqui: com dor, conversa antes de carga.
  */
-const MOTIVOS_DE_ENGAJAMENTO: ReadonlySet<AttentionInfo['reason']> = new Set(['INATIVIDADE', 'ADERENCIA']);
+const MOTIVOS_DE_ENGAJAMENTO: ReadonlySet<AttentionInfo['reason']> = new Set(['INATIVIDADE', 'ADERENCIA', 'DOR_RECORRENTE']);
 
 /**
  * Qual ação o painel oferece — **nunca** "nenhuma".
@@ -140,6 +140,7 @@ export const REASON_LABEL: Record<AttentionInfo['reason'], string> = {
   INATIVIDADE: 'Inatividade',
   ZONAS_VENCIDAS: 'Zonas vencidas',
   PROVA_ATLETA: 'Prova do atleta',
+  DOR_RECORRENTE: 'Dor recorrente',
 };
 
 const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
@@ -150,6 +151,7 @@ const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
   INATIVIDADE: 'ausência de treinos registrados',
   ZONAS_VENCIDAS: 'zonas de treino desatualizadas',
   PROVA_ATLETA: 'uma prova cadastrada ou alterada por você que ainda não revisei',
+  DOR_RECORRENTE: 'relatos de desconforto em mais de um treino recente',
 };
 
 /**

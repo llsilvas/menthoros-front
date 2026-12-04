@@ -143,7 +143,8 @@ export type AttentionReason =
     | 'ADERENCIA'
     | 'INATIVIDADE'
     | 'ZONAS_VENCIDAS'
-    | 'PROVA_ATLETA';
+    | 'PROVA_ATLETA'
+    | 'DOR_RECORRENTE';
 
 export type ExplanationConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
 
