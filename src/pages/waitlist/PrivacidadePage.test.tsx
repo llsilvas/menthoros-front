@@ -48,8 +48,8 @@ describe('PrivacidadePage', () => {
     // Guard-rail do bump: `POLITICA_VERSAO` precisa bater com `app.lgpd.policy-version` no backend.
     // Se a data por extenso e a técnica divergirem, o coach aceita uma versão que não leu.
     renderPage();
-    expect(POLITICA_VERSAO).toBe('2026-11-15');
-    expect(POLITICA_ATUALIZADA_EM).toBe('15 de novembro de 2026');
+    expect(POLITICA_VERSAO).toBe('2026-12-04');
+    expect(POLITICA_ATUALIZADA_EM).toBe('4 de dezembro de 2026');
     expect(screen.getByText(`Última atualização: ${POLITICA_ATUALIZADA_EM}`)).toBeInTheDocument();
   });
 
@@ -57,6 +57,29 @@ describe('PrivacidadePage', () => {
     renderPage();
     expect(screen.getByText(/Transparência sobre dados do Garmin/)).toHaveTextContent(/não são usados para treinar, ajustar ou avaliar modelos/);
     expect(screen.getByText(/Transferência ao Garmin/)).toHaveTextContent(/autoriza expressamente/);
+  });
+
+  it('trata o relato de lesão do atleta como dado de saúde, fora do "exclusivamente no check-in" (CA1)', () => {
+    renderPage();
+    expect(screen.getByText(/relato de dor ou lesão/)).toHaveTextContent(/decisões do treinador sobre a liberação/);
+    expect(screen.queryByText(/exclusivamente no check-in/)).not.toBeInTheDocument();
+  });
+
+  it('diz o que do relato de lesão vai à IA e o que não vai (CA2)', () => {
+    renderPage();
+    const enviados = screen.getByText(/histórico de lesões encerradas/);
+    expect(enviados).toHaveTextContent(/enquanto a lesão estiver ativa/);
+    expect(enviados).toHaveTextContent(/até 50 caracteres.*intervalado ou fartlek/);
+    const naoEnviados = screen.getByText(/não são enviados a nenhum modelo/);
+    expect(naoEnviados).toHaveTextContent(/observação do treinador/);
+    expect(naoEnviados).toHaveTextContent(/Como foi\?/);
+    expect(naoEnviados).toHaveTextContent(/sinal de dor recorrente/);
+  });
+
+  it('declara a retenção dos relatos e decisões sobre lesão, com o texto apagado na exclusão (CA3)', () => {
+    renderPage();
+    expect(screen.getByRole('cell', { name: 'Relatos e decisões sobre lesão' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /o texto é apagado/ })).toBeInTheDocument();
   });
 
   it('cobre a imagem de treino gerada a pedido do atleta, com trajeto completo inclusive início e fim (CA1)', () => {
