@@ -10,7 +10,9 @@
  * 2026, a declaração de transparência de IA e a transferência de treinos ao Garmin (garmin-connection).
  * Em 15 de novembro de 2026 a seção 3.1 e as tabelas deixaram de citar versão de modelo e passaram a
  * dizer que a análise pós-treino também usa a OpenAI (migrate-openai-retired-models e
- * consolidate-llm-on-openai). Ao alterar o texto, atualize
+ * consolidate-llm-on-openai). Em 4 de dezembro de 2026 as seções 2.1, 3.1 e 10 passaram a cobrir o
+ * relato de dor ou lesão feito pelo atleta, o que dele vai à IA e o que não vai, e a retenção da
+ * trilha de lesão (update-privacy-policy-injury-report). Ao alterar o texto, atualize
  * também `POLITICA_ATUALIZADA_EM` e siga o procedimento de bump descrito em `PrivacidadePage.tsx`.
  */
 
@@ -24,10 +26,10 @@ export const CONTATO_EMAIL = 'contato@menthoros.com';
  * carimba a versão no registro de consentimento — se as duas divergirem, o sistema grava que o
  * coach aceitou uma versão diferente da que leu aqui.
  */
-export const POLITICA_VERSAO = '2026-11-15';
+export const POLITICA_VERSAO = '2026-12-04';
 
 /** Mesma data de `POLITICA_VERSAO`, por extenso para exibição. */
-export const POLITICA_ATUALIZADA_EM = '15 de novembro de 2026';
+export const POLITICA_ATUALIZADA_EM = '4 de dezembro de 2026';
 
 export interface Tabela {
   /** Rótulo acessível da tabela — vira `aria-label`. */
@@ -83,8 +85,9 @@ export const POLITICA_SECOES: Secao[] = [
           'Dados cadastrais do atleta: nome completo, e-mail, data de nascimento, sexo.',
           'O campo sexo é tratado como dado sensível (Art. 5º, II, LGPD), pois é necessário para o cálculo preciso de zonas de frequência cardíaca, VO2max e outras métricas fisiológicas que utilizam fórmulas distintas por sexo. A revogação do consentimento para este campo implica na impossibilidade de calcular essas métricas com precisão.',
           'Dados físicos: peso corporal, altura, objetivo de treino.',
-          'A combinação de peso e altura permite derivar o IMC, que pode ser considerado dado de saúde. O campo "objetivo" é texto livre — solicitamos que o usuário não inclua informações de saúde neste campo. Condições de saúde devem ser registradas exclusivamente no check-in de prontidão, que possui tratamento específico e consentimento explícito.',
+          'A combinação de peso e altura permite derivar o IMC, que pode ser considerado dado de saúde. O campo "objetivo" é texto livre — solicitamos que o usuário não inclua informações de saúde neste campo. Condições de saúde devem ser registradas no check-in de prontidão ou no relato de lesão do aplicativo, que possuem tratamento específico e consentimento explícito.',
           'Dados de saúde (sensíveis — Art. 11, LGPD): presença e descrição de lesões, histórico de lesões, qualidade do sono, nível de dor, nível de estresse, estado de humor, nível de energia e fadiga, frequência cardíaca (média, máxima e séries temporais batimento a batimento), dados de GPS e trajeto (localização — tratado como sensível conforme entendimento da ANPD).',
+          'Também são dados de saúde os informados pelo atleta no relato de dor ou lesão: a qualquer momento, o atleta pode descrever em texto livre uma dor ou lesão nova e sinalizar melhora ("sem dor" ou "liberado pelo médico"). Esses relatos, os sinais de melhora e as decisões do treinador sobre a liberação ficam registrados com data e autor.',
           'Dados de treino: distância percorrida, duração, ritmo (pace), potência (ciclismo), cadência, elevação ganha, tipo de treino, métricas de execução (TSS, IF, calorias), métricas de passada (GCT, oscilação vertical, equilíbrio).',
           'Dados do treinador e assessoria: nome completo, e-mail, avatar (foto de perfil), data do último acesso, papel (TECNICO/COACH), vínculo com a assessoria, razão social, CNPJ, endereço, telefone de contato.',
         ],
@@ -128,7 +131,8 @@ export const POLITICA_SECOES: Secao[] = [
         subtitulo: '3.1 Inteligência Artificial',
         paragrafos: [
           'O Menthoros utiliza inteligência artificial para duas finalidades distintas, ambas sob o princípio coach-in-the-loop: as sugestões geradas por IA são sempre revisadas pelo treinador antes de chegarem ao atleta.',
-          'Geração de planos de treino (OpenAI): são enviados ao modelo o perfil do atleta (idade, sexo, peso, nível de experiência), histórico de treinos e métricas de carga (TSS, CTL, ATL, TSB), zonas de treino e limiares fisiológicos, provas futuras e objetivos, e informações sobre lesões e histórico.',
+          'Geração de planos de treino (OpenAI): são enviados ao modelo o perfil do atleta (idade, sexo, peso, nível de experiência), histórico de treinos e métricas de carga (TSS, CTL, ATL, TSB), zonas de treino e limiares fisiológicos, provas futuras e objetivos, e informações sobre lesões. A descrição da lesão escrita pelo próprio atleta, no cadastro ou num relato posterior, é enviada enquanto a lesão estiver ativa; o histórico de lesões encerradas é enviado em todas as gerações seguintes. Também é enviado o início (até 50 caracteres) da observação de um treino intervalado registrado manualmente pelo atleta.',
+          'Alguns dados de saúde não são enviados a nenhum modelo de IA: a observação do treinador sobre a liberação de uma lesão, o comentário do "Como foi?" que o atleta escreve após o treino e o sinal de dor recorrente mostrado ao treinador.',
           'Análise pós-treino (Anthropic e OpenAI): são enviados ao modelo os dados do treino realizado versus planejado, métricas de execução (pace, FC, potência, cadência) e frequência cardíaca média e máxima do treino. A análise é feita pela Anthropic; a tradução do texto da análise para o português e a mensagem ao atleta são processadas pela OpenAI.',
           'Tanto a OpenAI quanto a Anthropic não utilizam dados enviados via API para treinar seus modelos. Os dados são processados exclusivamente para gerar a resposta e descartados em até 30 dias (OpenAI) ou imediatamente (Anthropic). Ambos os provedores mantêm certificações de segurança compatíveis com a legislação brasileira (ISO 27001, SOC 2 Type II).',
           'Durante a fase atual de MVP, o processamento por IA utiliza contas de desenvolvedor. A Menthoros se compromete a formalizar Data Processing Agreements (DPAs) com ambos os provedores antes do lançamento comercial, incluindo cláusulas contratuais padrão (SCCs) para transferência internacional conforme o Art. 33 da LGPD.',
@@ -361,6 +365,11 @@ export const POLITICA_SECOES: Secao[] = [
               'Dados do treinador e assessoria',
               'Enquanto a assessoria estiver ativa + 90 dias',
               'Prazo para encerramento contratual e exportação de dados pelo cliente B2B',
+            ],
+            [
+              'Relatos e decisões sobre lesão',
+              'Enquanto o atleta estiver ativo; na exclusão do atleta, o texto é apagado e fica só o registro do evento (tipo, autor e data)',
+              'Trilha da decisão do treinador sobre a liberação da lesão',
             ],
             [
               'Convites não aceitos',
