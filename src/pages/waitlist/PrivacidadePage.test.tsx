@@ -67,10 +67,13 @@ describe('PrivacidadePage', () => {
 
   it('diz o que do relato de lesão vai à IA e o que não vai (CA2)', () => {
     renderPage();
-    expect(screen.getByText(/histórico de lesões encerradas/)).toHaveTextContent(/enquanto a lesão estiver ativa/);
-    expect(screen.getByText(/não são enviados a nenhum modelo/)).toHaveTextContent(
-      /observação do treinador.*comentário do "Como foi\?".*sinal de dor recorrente/,
-    );
+    const enviados = screen.getByText(/histórico de lesões encerradas/);
+    expect(enviados).toHaveTextContent(/enquanto a lesão estiver ativa/);
+    expect(enviados).toHaveTextContent(/até 50 caracteres.*intervalado ou fartlek/);
+    const naoEnviados = screen.getByText(/não são enviados a nenhum modelo/);
+    expect(naoEnviados).toHaveTextContent(/observação do treinador/);
+    expect(naoEnviados).toHaveTextContent(/Como foi\?/);
+    expect(naoEnviados).toHaveTextContent(/sinal de dor recorrente/);
   });
 
   it('declara a retenção dos relatos e decisões sobre lesão, com o texto apagado na exclusão (CA3)', () => {
