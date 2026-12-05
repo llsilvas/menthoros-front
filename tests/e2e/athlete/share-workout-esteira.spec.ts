@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
+import { POLITICA_VERSAO } from '../../../src/pages/waitlist/politicaPrivacidadeConteudo'
 import { autenticarComPkce } from '../../fixtures/pkceAuth'
 
 /**
@@ -35,7 +36,7 @@ async function mockar(page: Page, esteira: boolean) {
   }])))
   await page.route('**/api/v1/atletas/me/consentimentos/trajeto-compartilhamento', (route) => {
     consultouConsentimento = true
-    route.fulfill(json({ granted: false, policyVersion: '2026-11-15' }))
+    route.fulfill(json({ granted: false, policyVersion: POLITICA_VERSAO }))
   })
   return () => consultouConsentimento
 }
