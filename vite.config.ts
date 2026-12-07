@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => {
        *   container (nginx serve com `no-store`). Precacheado, serviria URL de backend/IdP
        *   obsoleta depois de um redeploy.
        * - `registerType: 'prompt'`: nunca `autoUpdate` — um reload automático no meio do fluxo
-       *   PKCE perderia o `state`. Versão nova ativa no próximo cold start (custo aceito).
+       *   PKCE perderia o `state`. Versão nova ativa por clique no aviso (`src/pwa/atualizacao.ts`)
+       *   ou no próximo cold start.
        */
       VitePWA({
         registerType: 'prompt',

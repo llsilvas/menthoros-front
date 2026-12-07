@@ -8,7 +8,7 @@ import { AuthProvider } from './context/auth/AuthProvider'
 import { getAccessToken, getTenantId } from './context/auth/session'
 import { redirectPathDeepLink } from './config/deepLinkRedirect'
 import { captureAndPersistUtm } from './landing/utmPersistence'
-import { registerSW } from 'virtual:pwa-register'
+import { registrarServiceWorker } from './pwa/atualizacao'
 
 // Sobrescreve o BASE gerado pelo openapi-typescript-codegen ANTES do React renderizar.
 // OpenAPI é um objeto mutável — compatível com regeneração via npm run generate:api.
@@ -39,10 +39,11 @@ if (!redirectPathDeepLink()) {
     </StrictMode>,
   )
 
-  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. Sem
-  // `onNeedRefresh` de propósito — com `registerType: 'prompt'` a versão nova só ativa no próximo
-  // cold start, nunca por reload automático no meio do fluxo PKCE (ver vite.config.ts).
+  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. Com
+  // `registerType: 'prompt'` a versão nova nunca ativa por reload automático no meio do fluxo PKCE
+  // (ver vite.config.ts): fica em espera até o clique em "Atualizar" (`AvisoNovaVersao`) ou o
+  // próximo cold start.
   if (import.meta.env.PROD) {
-    registerSW({ immediate: true })
+    registrarServiceWorker()
   }
 }
