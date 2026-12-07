@@ -33,7 +33,8 @@ export function registrarServiceWorker() {
     onRegisteredSW: (_url, registration) => {
       if (!registration) return;
       // O navegador só reconsulta o `sw.js` em navegação; aba aberta o dia todo nunca veria o
-      // deploy. Offline o `update()` rejeita — a próxima volta tenta de novo.
+      // deploy. Offline o `update()` rejeita — a próxima volta tenta de novo. Sem `clearInterval`:
+      // o intervalo vive o mesmo que a página.
       setInterval(() => {
         registration.update().catch(() => {});
       }, INTERVALO_CHECAGEM_MS);
@@ -43,7 +44,7 @@ export function registrarServiceWorker() {
 
 /** Ativa o service worker em espera e recarrega. Só por clique: reload automático quebraria o PKCE. */
 export function aplicarAtualizacao() {
-  void updateSW?.(true);
+  updateSW?.(true).catch(() => {});
 }
 
 export function dispensarAtualizacao() {

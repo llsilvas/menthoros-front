@@ -31,6 +31,7 @@ export default function ProtectedRoute() {
 
   return (
     <>
+      {/* Aqui, e não num layout: é o único ponto depois do gate de sessão comum aos três shells. */}
       <AvisoNovaVersao />
       <Outlet />
     </>
