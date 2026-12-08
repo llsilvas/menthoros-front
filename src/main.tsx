@@ -10,6 +10,10 @@ import { redirectPathDeepLink } from './config/deepLinkRedirect'
 import { captureAndPersistUtm } from './landing/utmPersistence'
 import { registrarServiceWorker } from './pwa/atualizacao'
 
+// Identidade da build em execução, lida pelo E2E de atualização. Antes do desvio de deep link e do
+// render: é o que prova qual bundle esta aba carregou. Sem a variável (produção inclusive) fica `local`.
+document.documentElement.dataset.build = import.meta.env.VITE_BUILD_ID ?? 'local'
+
 // Sobrescreve o BASE gerado pelo openapi-typescript-codegen ANTES do React renderizar.
 // OpenAPI é um objeto mutável — compatível com regeneração via npm run generate:api.
 OpenAPI.BASE = runtimeConfig.apiBaseUrl
