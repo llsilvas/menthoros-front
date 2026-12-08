@@ -8,7 +8,11 @@ import { AuthProvider } from './context/auth/AuthProvider'
 import { getAccessToken, getTenantId } from './context/auth/session'
 import { redirectPathDeepLink } from './config/deepLinkRedirect'
 import { captureAndPersistUtm } from './landing/utmPersistence'
-import { registerSW } from 'virtual:pwa-register'
+import { registrarServiceWorker } from './pwa/atualizacao'
+
+// Identidade da build em execução, lida pelo E2E de atualização. Antes do desvio de deep link e do
+// render: é o que prova qual bundle esta aba carregou. Sem a variável (produção inclusive) fica `local`.
+document.documentElement.dataset.build = import.meta.env.VITE_BUILD_ID ?? 'local'
 
 // Sobrescreve o BASE gerado pelo openapi-typescript-codegen ANTES do React renderizar.
 // OpenAPI é um objeto mutável — compatível com regeneração via npm run generate:api.
@@ -39,10 +43,11 @@ if (!redirectPathDeepLink()) {
     </StrictMode>,
   )
 
-  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. Sem
-  // `onNeedRefresh` de propósito — com `registerType: 'prompt'` a versão nova só ativa no próximo
-  // cold start, nunca por reload automático no meio do fluxo PKCE (ver vite.config.ts).
+  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. O registro é
+  // nativo (`src/pwa/atualizacao.ts`), não o cliente do plugin: a versão nova fica em espera até um
+  // clique em "Atualizar" (`AvisoNovaVersao`) em alguma aba, e cada aba só recarrega pelo próprio
+  // clique — nunca no meio do fluxo PKCE.
   if (import.meta.env.PROD) {
-    registerSW({ immediate: true })
+    registrarServiceWorker()
   }
 }

@@ -51,8 +51,15 @@ export function ErrorPage({ kind }: ErrorPageProps) {
       <Typography variant="body1" sx={{ color: surface[400], maxWidth: 420 }}>
         {rotaInexistente
           ? 'O endereço que você tentou abrir não existe ou foi movido.'
-          : 'Encontramos um problema ao carregar esta página. Tente voltar e navegar de novo.'}
+          : 'Encontramos um problema ao carregar esta página. Recarregar costuma resolver; o que você já salvou continua salvo.'}
       </Typography>
+      {/* Só por clique, nunca sozinho: reload automático aqui viraria ciclo de erro e reload. Cobre a
+          aba que ficou com JS antigo depois de um deploy e não acha mais um chunk. */}
+      {!rotaInexistente && (
+        <Button variant="outlined" onClick={() => window.location.reload()}>
+          Recarregar a página
+        </Button>
+      )}
       <Button component={RouterLink} to={ROUTES.COACH_INBOX} variant="contained" sx={PRIMARY_BTN_SX}>
         Voltar ao inbox
       </Button>
