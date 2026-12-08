@@ -43,10 +43,10 @@ if (!redirectPathDeepLink()) {
     </StrictMode>,
   )
 
-  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. Com
-  // `registerType: 'prompt'` a versão nova nunca ativa por reload automático no meio do fluxo PKCE
-  // (ver vite.config.ts): fica em espera até o clique em "Atualizar" (`AvisoNovaVersao`) ou o
-  // próximo cold start.
+  // Service worker só em produção: em dev quebraria o HMR e deixaria cache fantasma. O registro é
+  // nativo (`src/pwa/atualizacao.ts`), não o cliente do plugin: a versão nova fica em espera até um
+  // clique em "Atualizar" (`AvisoNovaVersao`) em alguma aba, e cada aba só recarrega pelo próprio
+  // clique — nunca no meio do fluxo PKCE.
   if (import.meta.env.PROD) {
     registrarServiceWorker()
   }

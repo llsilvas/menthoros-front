@@ -1,35 +1,82 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Button, Dialog } from '@mui/material';
 import { createHashRouter, RouterProvider } from 'react-router';
-import { registerSW } from 'virtual:pwa-register';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import { useAuth } from '../context/auth/useAuth';
-import { dispensarAtualizacao, registrarServiceWorker } from './atualizacao';
+import { aplicarAtualizacao, dispensarAtualizacao, type EstadoAtualizacao } from './atualizacao';
 
-vi.mock('virtual:pwa-register', () => ({ registerSW: vi.fn() }));
+/**
+ * O store é falso aqui: as transições do service worker estão em `atualizacao.test.ts`. Este
+ * arquivo cobre o que a pessoa vê e onde o aviso é (ou não é) montado.
+ */
+const store = vi.hoisted(() => {
+  const inicial = { visivel: false, aplicando: false, falhou: false };
+  let estado = inicial;
+  const ouvintes = new Set<() => void>();
+  return {
+    ler: () => estado,
+    assinar(ouvinte: () => void) {
+      ouvintes.add(ouvinte);
+      return () => void ouvintes.delete(ouvinte);
+    },
+    definir(mudanca: Partial<typeof inicial>) {
+      estado = { ...estado, ...mudanca };
+      ouvintes.forEach((ouvinte) => ouvinte());
+    },
+    zerar() {
+      estado = inicial;
+    },
+  };
+});
+
+vi.mock('./atualizacao', async () => {
+  const { useSyncExternalStore } = await import('react');
+  return {
+    useEstadoAtualizacao: () => useSyncExternalStore(store.assinar, store.ler),
+    aplicarAtualizacao: vi.fn(),
+    dispensarAtualizacao: vi.fn(() => store.definir({ visivel: false })),
+  };
+});
 vi.mock('../context/auth/useAuth');
 
-const updateSW = vi.fn().mockResolvedValue(undefined);
+const TITULO = 'Nova versão disponível';
+const MENSAGEM = 'Salve o que estiver fazendo. A atualização recarregará esta página.';
+const FALHA = 'Não foi possível atualizar. Tente de novo.';
 
 function sessao(estado: { isAuthenticated: boolean; carregando: boolean }) {
   vi.mocked(useAuth).mockReturnValue(estado as ReturnType<typeof useAuth>);
 }
 
-/** Dispara o `onNeedRefresh` que o app registrou — o mesmo caminho do service worker em espera. */
-function chegarVersaoNova() {
-  act(() => vi.mocked(registerSW).mock.calls.at(-1)![0]!.onNeedRefresh!());
+function marcar(mudanca: Partial<EstadoAtualizacao>) {
+  act(() => store.definir(mudanca));
+}
+
+function TelaComDialogo() {
+  const [aberto, setAberto] = useState(true);
+  return (
+    <>
+      <div>Caixa de entrada</div>
+      <Dialog open={aberto} onClose={() => setAberto(false)}>
+        <Button>Primeiro</Button>
+        <Button onClick={() => setAberto(false)}>Fechar diálogo</Button>
+      </Dialog>
+    </>
+  );
 }
 
 let router: ReturnType<typeof createHashRouter> | null = null;
 
-function abrirEm(hash: string) {
+function abrirEm(url: string, telaAutenticada = <div>Caixa de entrada</div>) {
   // replaceState não dispara hashchange: atribuir `location.hash` faria routers de testes
   // anteriores navegarem, e o jsdom quebra no AbortSignal do request de navegação.
-  window.history.replaceState(null, '', hash);
+  window.history.replaceState(null, '', url);
   router = createHashRouter([
+    { path: '/', element: <div>Raiz pública</div> },
     { path: '/auth/login', element: <div>Tela de login</div> },
-    { element: <ProtectedRoute />, children: [{ path: 'coach/inbox', element: <div>Caixa de entrada</div> }] },
+    { element: <ProtectedRoute />, children: [{ path: 'coach/inbox', element: telaAutenticada }] },
   ]);
   render(<RouterProvider router={router} />);
 }
@@ -40,60 +87,141 @@ function fechar() {
   router = null;
 }
 
+const botao = (nome: string) => screen.getByRole('button', { name: nome });
+
+function semControleDeReload() {
+  expect(screen.queryByText(TITULO)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Atualizar' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Recarregar a página' })).toBeNull();
+}
+
 describe('AvisoNovaVersao', () => {
   beforeEach(() => {
-    vi.mocked(registerSW).mockReset().mockReturnValue(updateSW);
-    updateSW.mockClear();
-    act(() => dispensarAtualizacao());
-    registrarServiceWorker();
-  });
-  afterEach(fechar);
-
-  it('aparece em rota autenticada quando há versão nova, e Atualizar aplica uma vez', async () => {
+    store.zerar();
+    vi.mocked(aplicarAtualizacao).mockClear();
+    vi.mocked(dispensarAtualizacao).mockClear();
     sessao({ isAuthenticated: true, carregando: false });
+  });
+  afterEach(() => {
+    fechar();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('mostra título, mensagem e as ações na ordem "Agora não", "Atualizar", como status', async () => {
     abrirEm('#/coach/inbox');
-    expect(screen.queryByText('Nova versão disponível')).toBeNull();
+    expect(screen.queryByText(TITULO)).toBeNull();
 
-    chegarVersaoNova();
+    marcar({ visivel: true });
 
-    expect(await screen.findByText('Nova versão disponível')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
-    expect(updateSW).toHaveBeenCalledTimes(1);
-    expect(updateSW).toHaveBeenCalledWith(true);
+    const aviso = await screen.findByRole('status');
+    expect(within(aviso).getByText(TITULO)).toBeInTheDocument();
+    expect(within(aviso).getByText(MENSAGEM)).toBeInTheDocument();
+    expect(within(aviso).getAllByRole('button').map((b) => b.textContent)).toEqual(['Agora não', 'Atualizar']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('"Atualizar" aplica uma vez e "Agora não" dispensa', async () => {
+    abrirEm('#/coach/inbox');
+    marcar({ visivel: true });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Atualizar' }));
+    expect(aplicarAtualizacao).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(botao('Agora não'));
+    expect(dispensarAtualizacao).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText(TITULO)).toBeNull());
+  });
+
+  it('dispensado, reaparece quando o store volta a marcar visível', async () => {
+    abrirEm('#/coach/inbox');
+    marcar({ visivel: true });
+    await userEvent.click(await screen.findByRole('button', { name: 'Agora não' }));
+    await waitFor(() => expect(screen.queryByText(TITULO)).toBeNull());
+
+    marcar({ visivel: true });
+    expect(await screen.findByText(TITULO)).toBeInTheDocument();
+  });
+
+  it('durante a aplicação os dois botões ficam desabilitados', async () => {
+    abrirEm('#/coach/inbox');
+    marcar({ visivel: true, aplicando: true });
+
+    expect(await screen.findByRole('button', { name: 'Atualizar' })).toBeDisabled();
+    expect(botao('Agora não')).toBeDisabled();
+  });
+
+  it('em falha mostra o texto de falha, com os dois botões habilitados', async () => {
+    abrirEm('#/coach/inbox');
+    marcar({ visivel: true, falhou: true });
+
+    expect(await screen.findByText(FALHA)).toBeInTheDocument();
+    expect(screen.queryByText(MENSAGEM)).toBeNull();
+    expect(botao('Agora não')).toBeEnabled();
+    expect(botao('Atualizar')).toBeEnabled();
   });
 
   it('não aparece no login; aparece ao entrar na rota autenticada', async () => {
-    sessao({ isAuthenticated: true, carregando: false });
     abrirEm('#/auth/login');
-    chegarVersaoNova();
+    marcar({ visivel: true });
     expect(screen.getByText('Tela de login')).toBeInTheDocument();
-    expect(screen.queryByText('Nova versão disponível')).toBeNull();
+    semControleDeReload();
 
     // Remonta em vez de `router.navigate`: a navegação programática esbarra no mesmo AbortSignal
     // do jsdom. O que importa aqui é o estado sobreviver fora da árvore que estava montada.
     fechar();
     abrirEm('#/coach/inbox');
 
-    expect(await screen.findByText('Nova versão disponível')).toBeInTheDocument();
+    expect(await screen.findByText(TITULO)).toBeInTheDocument();
   });
 
-  it('não aparece enquanto a sessão está sendo verificada', () => {
+  it('não aparece no callback OIDC (raiz com ?code=)', () => {
+    abrirEm('/?code=codigo-de-teste&state=abc');
+    marcar({ visivel: true });
+    expect(screen.getByText('Raiz pública')).toBeInTheDocument();
+    semControleDeReload();
+  });
+
+  it('com a sessão em verificação não há aviso, rota filha nem controle de reload (critério 11a)', () => {
     sessao({ isAuthenticated: false, carregando: true });
     abrirEm('#/coach/inbox');
-    chegarVersaoNova();
-    expect(screen.queryByText('Nova versão disponível')).toBeNull();
+    marcar({ visivel: true });
+
+    expect(screen.queryByText('Caixa de entrada')).toBeNull();
+    semControleDeReload();
   });
 
-  it('"Agora não" fecha e o aviso só volta com novo onNeedRefresh', async () => {
-    sessao({ isAuthenticated: true, carregando: false });
+  it('não toma o foco ao aparecer, e os dois botões recebem foco por Tab', async () => {
     abrirEm('#/coach/inbox');
-    chegarVersaoNova();
+    marcar({ visivel: true });
+    await screen.findByText(TITULO);
+    expect(document.body).toHaveFocus();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Agora não' }));
-    await waitFor(() => expect(screen.queryByText('Nova versão disponível')).toBeNull());
-    expect(updateSW).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(botao('Agora não')).toHaveFocus();
+    await userEvent.tab();
+    expect(botao('Atualizar')).toHaveFocus();
+  });
 
-    chegarVersaoNova();
-    expect(await screen.findByText('Nova versão disponível')).toBeInTheDocument();
+  it('com um diálogo modal aberto o Tab não sai dele; fechado, os botões do aviso voltam a receber foco', async () => {
+    abrirEm('#/coach/inbox', <TelaComDialogo />);
+    marcar({ visivel: true });
+    await screen.findByText(TITULO);
+    const dialogo = screen.getByRole('dialog');
+
+    for (let i = 0; i < 6; i += 1) {
+      await userEvent.tab();
+      expect(dialogo.contains(document.activeElement)).toBe(true);
+    }
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar diálogo' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    const focados = new Set<string | null>();
+    for (let i = 0; i < 4; i += 1) {
+      await userEvent.tab();
+      focados.add(document.activeElement?.textContent ?? null);
+    }
+    expect(focados).toContain('Agora não');
+    expect(focados).toContain('Atualizar');
   });
 });
