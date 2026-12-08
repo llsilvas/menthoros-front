@@ -24,6 +24,7 @@ declare global {
 }
 
 const ROSTER_URL = `${ORIGEM_DUAS_BUILDS}/#/coach/athletes`
+const INBOX_URL = `${ORIGEM_DUAS_BUILDS}/#/coach/inbox`
 const ATLETA = 'Bruno Dias'
 const MARCA = 'posta-antes-da-atualizacao'
 
@@ -64,6 +65,21 @@ async function preparar(page: Page): Promise<Contadores> {
         lgpdAcceptedPolicyVersion: '2026-06-30',
         lgpdAcceptedTermsVersion: '2026-06-30',
         onboardingConcluido: true,
+      },
+    }),
+  )
+  // A Caixa de entrada lê `roster.items`: com o `[]` genérico ela quebraria por causa do mock.
+  await page.route('**/api/v1/coach/dashboard*', (route) =>
+    route.fulfill({
+      json: {
+        generatedAt: '2026-08-15T12:00:00Z',
+        summary: {
+          kpis: { totalAtletas: 0, ativos: 0, emAtencao: 0, treinosPlanejadosSemana: 0 },
+          atletasExibidos: 0,
+          itensFilaAtencao: 0,
+        },
+        roster: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 },
+        attentionQueue: [],
       },
     }),
   )
@@ -176,5 +192,71 @@ test.describe('PWA — atualização entre duas builds', () => {
     await botao(page, 'Atualizar').click()
     await expect(build(page), '`data-build` é `B`').toHaveAttribute('data-build', 'B')
     await esperarSessaoAtiva(page, n)
+  })
+
+  test('callback OIDC: a outra aba atualiza durante a troca do code e o login termina sem reload', async ({ context }) => {
+    const abaA = await context.newPage()
+    const nA = await abrirControlada(abaA)
+    const abaB = await context.newPage()
+    const nB = await abrirControlada(abaB)
+
+    let liberar!: () => void
+    const retida = new Promise<void>((ok) => (liberar = ok))
+    let avisarPedido!: () => void
+    const pedida = new Promise<void>((ok) => (avisarPedido = ok))
+    await abaB.route(`${ISSUER}/protocol/openid-connect/token`, async (route) => {
+      avisarPedido()
+      await retida
+      return route.fallback()
+    })
+    await abaB.reload()
+    await pedida
+    const urlDoCallback = abaB.url()
+    expect(urlDoCallback).toContain('code=codigo-de-teste')
+    await abaB.evaluate((marca) => {
+      window.marcaE2e = marca
+    }, MARCA)
+
+    await publicarB(abaA)
+    await botao(abaA, 'Atualizar').click()
+    await expect(build(abaA)).toHaveAttribute('data-build', 'B')
+    await esperarSessaoAtiva(abaA, nA)
+
+    // Guarda do critério 11a: na rota do callback não existe controle que recarregue a página.
+    await expect(aviso(abaB)).toHaveCount(0)
+    await expect(botao(abaB, 'Recarregar a página')).toHaveCount(0)
+    expect(abaB.url()).toBe(urlDoCallback)
+
+    liberar()
+    await esperarSessaoAtiva(abaB, nB)
+    expect(await abaB.evaluate(() => window.marcaE2e), 'a aba B não recarregou').toBe(MARCA)
+    await expect(build(abaB)).toHaveAttribute('data-build', 'A')
+  })
+
+  test('chunk antigo: a aba desatualizada cai na tela de erro e se recupera por Recarregar a página', async ({ context }) => {
+    const abaA = await context.newPage()
+    await abrirControlada(abaA)
+    const abaB = await context.newPage()
+    const nB = await abrirControlada(abaB)
+
+    await publicarB(abaA)
+    await botao(abaA, 'Atualizar').click()
+    await expect(build(abaA)).toHaveAttribute('data-build', 'B')
+
+    // Navegação dentro do app: o chunk da Caixa de entrada da build A não existe mais.
+    await abaB.evaluate(() => {
+      window.location.hash = '#/coach/inbox'
+    })
+    const recarregar = botao(abaB, 'Recarregar a página')
+    await expect(recarregar).toBeVisible()
+    await expect(build(abaB)).toHaveAttribute('data-build', 'A')
+
+    await recarregar.click()
+    await expect(build(abaB)).toHaveAttribute('data-build', 'B')
+    await aguardarFluxoEstavel(abaB)
+    await expect(abaB).toHaveURL(INBOX_URL)
+    await expect(abaB.getByTestId('inbox-lista-contagem')).toBeVisible()
+    await expect(recarregar).toHaveCount(0)
+    expect(nB.loginInterativo, 'pedidos interativos ao IdP').toBe(0)
   })
 })
