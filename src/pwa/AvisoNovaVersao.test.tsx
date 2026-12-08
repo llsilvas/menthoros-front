@@ -142,12 +142,14 @@ describe('AvisoNovaVersao', () => {
     expect(await screen.findByText(TITULO)).toBeInTheDocument();
   });
 
-  it('durante a aplicação os dois botões ficam desabilitados', async () => {
+  it('durante a aplicação os dois botões ficam desabilitados e a mensagem diz que está atualizando', async () => {
     abrirEm('#/coach/inbox');
     marcar({ visivel: true, aplicando: true });
 
     expect(await screen.findByRole('button', { name: 'Atualizar' })).toBeDisabled();
     expect(botao('Agora não')).toBeDisabled();
+    expect(within(screen.getByRole('status')).getByText('Atualizando…')).toBeInTheDocument();
+    expect(screen.queryByText(MENSAGEM)).toBeNull();
   });
 
   it('em falha mostra o texto de falha, com os dois botões habilitados', async () => {

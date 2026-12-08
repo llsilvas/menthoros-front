@@ -30,6 +30,7 @@ let pendente: ServiceWorker | undefined;
 let prazo = 0;
 let timerDoPrazo: ReturnType<typeof setTimeout> | undefined;
 let recarregando = false;
+let registroPedido = false;
 
 const observados = new WeakSet<ServiceWorker>();
 /** Classificação feita uma vez, em `installed`: `true` é versão nova, `false` é primeira instalação. */
@@ -127,7 +128,9 @@ function aoRegistrar(novoRegistro: ServiceWorkerRegistration) {
 }
 
 export function registrarServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  // Uma segunda chamada duplicaria o listener de `updatefound` e o intervalo de checagem.
+  if (registroPedido || !('serviceWorker' in navigator)) return;
+  registroPedido = true;
   const base = import.meta.env.BASE_URL;
   navigator.serviceWorker
     .register(`${base}sw.js`, { scope: base })

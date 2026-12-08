@@ -108,6 +108,17 @@ describe('atualizacao do service worker', () => {
       expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/' });
     });
 
+    it('uma segunda chamada não registra de novo nem cria outro intervalo de checagem', async () => {
+      const registro = comWorkerAtivo();
+      const modulo = await iniciar(registro);
+      modulo.registrarServiceWorker();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(register).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(HORA);
+      expect(registro.update).toHaveBeenCalledTimes(1);
+    });
+
     it('register rejeitado não vira rejeição solta nem cria intervalo de checagem', async () => {
       register.mockRejectedValue(new Error('falhou'));
       const modulo = await import('./atualizacao');

@@ -31,9 +31,11 @@ export function AvisoNovaVersao() {
         }
       >
         <AlertTitle>Nova versão disponível</AlertTitle>
-        {falhou
-          ? 'Não foi possível atualizar. Tente de novo.'
-          : 'Salve o que estiver fazendo. A atualização recarregará esta página.'}
+        {aplicando
+          ? 'Atualizando…'
+          : falhou
+            ? 'Não foi possível atualizar. Tente de novo.'
+            : 'Salve o que estiver fazendo. A atualização recarregará esta página.'}
       </Alert>
     </Snackbar>
   );
