@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { User } from 'oidc-client-ts';
 import { AuthContext } from './authContext';
 import { haConvitePendente } from '../../utils/inviteTokenFragment';
@@ -47,7 +47,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // faria o guard de rota redirecionar antes de o callback ser processado.
   const [carregando, setCarregando] = useState(true);
 
+  /**
+   * Logout iniciado pelo app em curso. Enquanto ligado, nenhum evento do `UserManager` mexe no
+   * estado: a biblioteca remove o usuário (`userUnloaded`) **antes** de navegar ao provedor, e cair
+   * para anônimo aí fazia o guard levar ao login — cujo `signinRedirect` competia com o logout e,
+   * vencendo, desfazia a saída (`fix-logout-silent-reauth`).
+   */
+  const saindo = useRef(false);
+
   const aplicarUsuario = useCallback((user: User | null) => {
+    if (saindo.current) return;
     if (user && !user.expired) {
       definirUsuario(user);
       limparLoginDireto();
@@ -260,10 +269,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * novo login não pedia credenciais. O usuário achava que tinha saído e não tinha.
    */
   const logout = useCallback(async () => {
+    if (saindo.current) return;
+    saindo.current = true;
     limparUsuario();
-    setIsAuthenticated(false);
-    await userManager.signoutRedirect();
-  }, []);
+    try {
+      await userManager.signoutRedirect();
+    } finally {
+      // Só chega aqui se a página não navegou: falha, ou retorno pelo histórico (BFCache), em que a
+      // biblioteca resolve no `pageshow`. O estado vem do que o `UserManager` ainda guarda; se nem
+      // isso der para ler, anônimo — sem mascarar o erro original do logout.
+      saindo.current = false;
+      aplicarUsuario(await userManager.getUser().catch(() => null));
+    }
+  }, [aplicarUsuario]);
 
   return (
     <AuthContext.Provider value={{ isAuthenticated, carregando, login, logout }}>
