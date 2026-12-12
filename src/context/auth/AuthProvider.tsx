@@ -10,6 +10,7 @@ import {
 } from './session';
 import {
   CHAVE_DESTINO,
+  consumirRetornoDeLogout,
   ehRecusaDeLoginSilencioso,
   ehRetornoDeAutorizacao,
   jaTentouRestaurar,
@@ -74,6 +75,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         // Sessão do mecanismo antigo não sobrevive à virada (decisão 0.5 da change).
         limparTokenLegado();
+
+        /**
+         * Volta do logout (`post_logout_redirect_uri` com `logout=1`). Primeiro ramo de propósito: o
+         * usuário acabou de sair, então não há sessão a restaurar nem código a trocar — perguntar ao
+         * Keycloak com `prompt=none` só custava uma ida e volta e terminava na landing pública. Vai
+         * direto ao login, salvo convite pendente, que segue na própria rota
+         * (fix-logout-redirect-to-login).
+         */
+        if (consumirRetornoDeLogout()) {
+          if (ativo) {
+            aplicarUsuario(null);
+            if (!haConvitePendente()) window.location.hash = '#/auth/login';
+          }
+          return;
+        }
 
         /**
          * O Keycloak recusou a restauração silenciosa: não há sessão no provedor. É resposta
