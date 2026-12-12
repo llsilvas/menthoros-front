@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { useContext } from 'react';
+import { StrictMode, useContext } from 'react';
 import { AuthProvider } from './AuthProvider';
 import { AuthContext } from './authContext';
-import { ehRetornoDeLogout, userManager } from './userManager';
+import { ehRetornoDeLogout, esquecerRetornoDeLogout, userManager } from './userManager';
 
 /**
  * fix-logout-redirect-to-login (GAP-185): o Keycloak devolve o logout em `/?logout=1`. Com a marca,
@@ -17,12 +17,13 @@ function EstadoDeAuth() {
   return <span>{carregando ? 'carregando' : isAuthenticated ? 'autenticado' : 'anonimo'}</span>;
 }
 
-async function montarEAguardarInicializacao() {
-  render(
+async function montarEAguardarInicializacao({ strict = false } = {}) {
+  const arvore = (
     <AuthProvider>
       <EstadoDeAuth />
-    </AuthProvider>,
+    </AuthProvider>
   );
+  render(strict ? <StrictMode>{arvore}</StrictMode> : arvore);
   await waitFor(() => expect(screen.getByText(/anonimo|autenticado/)).toBeInTheDocument());
 }
 
@@ -61,6 +62,7 @@ describe('bootstrap no retorno do logout', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
+    esquecerRetornoDeLogout();
     irPara('/');
   });
 
@@ -71,6 +73,18 @@ describe('bootstrap no retorno do logout', () => {
 
     expect(userManager.signinRedirect).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('#/auth/login');
+    expect(screen.getByText('anonimo')).toBeInTheDocument();
+  });
+
+  // O main.tsx monta em StrictMode: o efeito do bootstrap roda duas vezes em dev, e a segunda já
+  // encontra a URL limpa pela primeira.
+  it('A3 em StrictMode: a segunda execução do bootstrap também não dispara prompt=none', async () => {
+    irPara('/?logout=1');
+
+    await montarEAguardarInicializacao({ strict: true });
+
+    expect(userManager.signinRedirect).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('#/auth/login');
     expect(screen.getByText('anonimo')).toBeInTheDocument();
   });
@@ -109,9 +123,12 @@ describe('bootstrap no retorno do logout', () => {
   });
 
   it('N1: sessionStorage lançando não impede a ida ao login', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('storage indisponível');
-    });
+    // O setup troca o sessionStorage por um objeto próprio: o spy vai na instância, não no protótipo.
+    for (const m of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(sessionStorage, m).mockImplementation(() => {
+        throw new Error('storage indisponível');
+      });
+    }
     irPara('/?logout=1');
 
     await montarEAguardarInicializacao();

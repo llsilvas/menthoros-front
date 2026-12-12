@@ -10,13 +10,12 @@ import {
 } from './session';
 import {
   CHAVE_DESTINO,
+  consumirRetornoDeLogout,
   ehRecusaDeLoginSilencioso,
   ehRetornoDeAutorizacao,
-  ehRetornoDeLogout,
   jaTentouRestaurar,
   limparLoginDireto,
   limparParametrosDeAutorizacao,
-  limparRetornoDeLogout,
   limparTentativaDeRestauracao,
   marcarTentativaDeRestauracao,
   liberarTrocaDeCodigo,
@@ -84,8 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          * direto ao login, salvo convite pendente, que segue na própria rota
          * (fix-logout-redirect-to-login).
          */
-        if (ehRetornoDeLogout()) {
-          limparRetornoDeLogout();
+        if (consumirRetornoDeLogout()) {
           if (ativo) {
             aplicarUsuario(null);
             if (!haConvitePendente()) window.location.hash = '#/auth/login';

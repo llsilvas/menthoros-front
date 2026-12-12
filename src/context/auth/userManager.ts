@@ -66,15 +66,31 @@ export function ehRetornoDeLogout(url: string = window.location.href): boolean {
 }
 
 /**
- * Tira a marca de logout da barra de endereço — e qualquer resto de fluxo OIDC que tenha vindo junto,
- * para um retorno de logout nunca virar troca de código nem erro visível. Preserva o hash.
+ * A marca é lida **uma vez por carga de página** e lembrada: o `StrictMode` roda o bootstrap duas
+ * vezes, e a segunda execução encontraria a URL já limpa pela primeira — e restauraria a sessão
+ * com `prompt=none`, que é o defeito que a marca existe para evitar.
  */
-export function limparRetornoDeLogout(): void {
-  const url = new URL(window.location.href);
-  for (const param of ['logout', 'code', 'state', 'session_state', 'iss', 'error', 'error_description']) {
-    url.searchParams.delete(param);
+let retornoDeLogout = false;
+
+/**
+ * `true` se esta carga de página é a volta do logout. Na primeira detecção, tira da barra de
+ * endereço a marca e qualquer resto de fluxo OIDC que tenha vindo junto, para um retorno de logout
+ * nunca virar troca de código nem erro visível.
+ */
+export function consumirRetornoDeLogout(): boolean {
+  if (!retornoDeLogout && ehRetornoDeLogout()) {
+    retornoDeLogout = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('logout');
+    window.history.replaceState({}, document.title, url.toString());
+    limparParametrosDeAutorizacao();
   }
-  window.history.replaceState({}, document.title, url.toString());
+  return retornoDeLogout;
+}
+
+/** Esquece a volta do logout — usar apenas em testes (isola um teste do anterior). */
+export function esquecerRetornoDeLogout(): void {
+  retornoDeLogout = false;
 }
 
 /**
