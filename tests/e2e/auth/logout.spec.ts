@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { aguardarFluxoEstavel, autenticarComPkce } from '../../fixtures/pkceAuth'
-import { ISSUER } from '../../fixtures/idp'
+import { APP_ORIGIN, ISSUER } from '../../fixtures/idp'
 
 /**
  * Logout iniciado pelo app — `fix-logout-silent-reauth`.
@@ -115,7 +115,9 @@ test('voltar do logout leva ao formulário de login do provedor, sem prompt=none
   expect(page.url().startsWith(AUTORIZACAO)).toBe(true)
   expect(final.searchParams.get('prompt')).toBeNull()
   expect(documentos.some((url) => new URL(url).searchParams.get('logout') === '1')).toBe(true)
-  expect(documentos.some((url) => /#\/$/.test(url))).toBe(false)
+  // A landing é a raiz (`#/` ou sem fragmento); o último documento do app tem de ser o login.
+  const doApp = documentos.filter((url) => url.startsWith(APP_ORIGIN))
+  expect(doApp.at(-1)).toMatch(/#\/auth\/login$/)
   const autorizacoes = navegacoes.filter((url) => url.startsWith(AUTORIZACAO))
   expect(autorizacoes.filter((url) => new URL(url).searchParams.get('prompt') === 'none')).toEqual([])
 })
