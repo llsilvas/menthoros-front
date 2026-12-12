@@ -164,6 +164,15 @@ interface TenantSwitcherProps {
   collapsed: boolean;
 }
 
+/** Papel de cada nome do rodapé: sem ele, coach e assessoria com o mesmo nome eram indistinguíveis (GAP-187). */
+function RotuloDoRodape({ children }: { children: string }) {
+  return (
+    <Typography noWrap sx={{ fontSize: '0.6875rem', color: surface[500], lineHeight: 1.2, mb: 0.25 }}>
+      {children}
+    </Typography>
+  );
+}
+
 function TenantSwitcher({
   currentTenant,
   availableTenants,
@@ -191,6 +200,7 @@ function TenantSwitcher({
 
   const triggerContent = (
     <Box
+      data-testid="seletor-assessoria"
       onClick={handleOpen}
       sx={{
         display: 'flex',
@@ -252,11 +262,12 @@ function TenantSwitcher({
       {!collapsed && (
         <>
           <Box sx={{ flex: 1, minWidth: 0 }}>
+            <RotuloDoRodape>Assessoria</RotuloDoRodape>
             <Typography
               noWrap
               sx={{ fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.2, color: 'inherit' }}
             >
-              {currentTenant.name}
+              {currentTenant.name || '—'}
             </Typography>
             {currentTenant.athleteCount != null && (
               <Typography
@@ -636,6 +647,7 @@ export default function CoachSidebar({
           </Tooltip>
         ) : (
           <Box
+            data-testid="rodape-treinador"
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -652,19 +664,20 @@ export default function CoachSidebar({
             >
               {coach.name.charAt(0).toUpperCase()}
             </Avatar>
-            <Typography
-              noWrap
-              sx={{
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: sidebar.textHover,
-                lineHeight: 1,
-                flex: 1,
-                minWidth: 0,
-              }}
-            >
-              {coach.name}
-            </Typography>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <RotuloDoRodape>Treinador</RotuloDoRodape>
+              <Typography
+                noWrap
+                sx={{
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: sidebar.textHover,
+                  lineHeight: 1,
+                }}
+              >
+                {coach.name || '—'}
+              </Typography>
+            </Box>
           </Box>
         )}
 
