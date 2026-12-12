@@ -69,3 +69,53 @@ test('confirmar Sair navega ao end_session sem disparar login concorrente', asyn
   expect(page.url().startsWith(LOGOUT)).toBe(true)
   expect(navegacoes.filter((url) => url.startsWith(AUTORIZACAO))).toEqual([])
 })
+
+/**
+ * Volta do logout — `fix-logout-redirect-to-login` (GAP-185).
+ *
+ * O `end_session` simulado faz o que o Keycloak faz: 302 para o `post_logout_redirect_uri` que
+ * recebeu. Depois do Sair, a autorização responde uma página terminal no lugar do formulário do
+ * provedor. O defeito era voltar à raiz, gastar uma ida `prompt=none` e cair na landing pública.
+ */
+test('voltar do logout leva ao formulário de login do provedor, sem prompt=none nem landing', async ({ page }) => {
+  await autenticarComPkce(page, { roles: ['TECNICO'] })
+  await page.route(`${LOGOUT}*`, (route) => {
+    const destino = new URL(route.request().url()).searchParams.get('post_logout_redirect_uri')
+    return route.fulfill({ status: 302, headers: { location: destino ?? '/' }, body: '' })
+  })
+  await mockarShell(page)
+
+  await page.goto(SETTINGS_URL)
+  await expect(page).toHaveURL(/#\/coach\/settings/)
+  await aguardarFluxoEstavel(page)
+
+  // Só agora: o login inicial do teste ainda usa a autorização da fixture.
+  await page.route(`${AUTORIZACAO}*`, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>formulario do provedor</body></html>' }),
+  )
+
+  const navegacoes: string[] = []
+  page.on('request', (req) => {
+    if (req.isNavigationRequest() && req.frame() === page.mainFrame()) navegacoes.push(req.url())
+  })
+  // O destino do 302 servido pelo `route.fulfill` não emite `request`; o commit do documento, sim.
+  const documentos: string[] = []
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) documentos.push(frame.url())
+  })
+
+  await page.getByRole('button', { name: 'Sair' }).first().click()
+  const dialogo = page.getByRole('dialog')
+  await expect(dialogo).toContainText(/sair da conta/i)
+  await dialogo.getByRole('button', { name: 'Sair' }).click()
+
+  await expect(page.locator('body')).toHaveText('formulario do provedor')
+
+  const final = new URL(page.url())
+  expect(page.url().startsWith(AUTORIZACAO)).toBe(true)
+  expect(final.searchParams.get('prompt')).toBeNull()
+  expect(documentos.some((url) => new URL(url).searchParams.get('logout') === '1')).toBe(true)
+  expect(documentos.some((url) => /#\/$/.test(url))).toBe(false)
+  const autorizacoes = navegacoes.filter((url) => url.startsWith(AUTORIZACAO))
+  expect(autorizacoes.filter((url) => new URL(url).searchParams.get('prompt') === 'none')).toEqual([])
+})
