@@ -183,4 +183,28 @@ describe('logout iniciado pelo app', () => {
     act(() => handlers.carregado?.(usuarioFalso('token-novo')));
     expect(getAccessTokenSync()).toBe('token-novo');
   });
+
+  it('falha ao reler o usuário não mascara o erro do logout e cai para anônimo', async () => {
+    await autenticado();
+    vi.mocked(userManager.getUser).mockRejectedValue(new Error('storage'));
+    signoutQueRemoveUsuario(Promise.reject(new Error('rede')));
+
+    await act(async () => {
+      await expect(auth.logout()).rejects.toThrow('rede');
+    });
+
+    await waitFor(() => expect(screen.queryByText('area protegida')).toBeNull());
+  });
+
+  it('segundo clique com o logout em curso não dispara outro signoutRedirect', async () => {
+    await autenticado();
+    signoutQueRemoveUsuario(new Promise<void>(() => {}));
+
+    act(() => {
+      void auth.logout();
+      void auth.logout();
+    });
+
+    expect(userManager.signoutRedirect).toHaveBeenCalledTimes(1);
+  });
 });

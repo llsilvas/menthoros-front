@@ -269,15 +269,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * novo login não pedia credenciais. O usuário achava que tinha saído e não tinha.
    */
   const logout = useCallback(async () => {
+    if (saindo.current) return;
     saindo.current = true;
     limparUsuario();
     try {
       await userManager.signoutRedirect();
     } finally {
       // Só chega aqui se a página não navegou: falha, ou retorno pelo histórico (BFCache), em que a
-      // biblioteca resolve no `pageshow`. O estado vem do que o `UserManager` ainda guarda.
+      // biblioteca resolve no `pageshow`. O estado vem do que o `UserManager` ainda guarda; se nem
+      // isso der para ler, anônimo — sem mascarar o erro original do logout.
       saindo.current = false;
-      aplicarUsuario(await userManager.getUser());
+      aplicarUsuario(await userManager.getUser().catch(() => null));
     }
   }, [aplicarUsuario]);
 
