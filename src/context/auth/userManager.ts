@@ -60,6 +60,23 @@ export function ehRetornoDeAutorizacao(url: string = window.location.href): bool
   return params.has('code') && params.has('state');
 }
 
+/** `true` quando a URL é a volta do logout no Keycloak (`post_logout_redirect_uri` com `logout=1`). */
+export function ehRetornoDeLogout(url: string = window.location.href): boolean {
+  return new URL(url).searchParams.get('logout') === '1';
+}
+
+/**
+ * Tira a marca de logout da barra de endereço — e qualquer resto de fluxo OIDC que tenha vindo junto,
+ * para um retorno de logout nunca virar troca de código nem erro visível. Preserva o hash.
+ */
+export function limparRetornoDeLogout(): void {
+  const url = new URL(window.location.href);
+  for (const param of ['logout', 'code', 'state', 'session_state', 'iss', 'error', 'error_description']) {
+    url.searchParams.delete(param);
+  }
+  window.history.replaceState({}, document.title, url.toString());
+}
+
 /**
  * `true` quando o Keycloak recusou uma tentativa **silenciosa** de restaurar a sessão.
  *

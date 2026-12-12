@@ -24,7 +24,13 @@ export const oidcSettings: UserManagerSettings = {
   authority,
   client_id: runtimeConfig.keycloakClientId,
   redirect_uri: redirectUri,
-  post_logout_redirect_uri: redirectUri,
+  /**
+   * O logout volta para a raiz **com a marca `logout=1`**: sem ela o bootstrap tentava restaurar a
+   * sessão (`prompt=none`) e, recusado, caía na landing pública. A marca vai na query pelo mesmo
+   * motivo do callback não viver no hash; o curinga `/*` do realm já aceita a URL
+   * (fix-logout-redirect-to-login).
+   */
+  post_logout_redirect_uri: `${redirectUri}?logout=1`,
 
   // Authorization Code; a biblioteca aplica PKCE S256 por padrão neste fluxo.
   response_type: 'code',
