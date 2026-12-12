@@ -117,6 +117,14 @@ describe('CoachSidebar — rodapé identifica treinador e assessoria', () => {
     expect(within(gatilhoAssessoria()).getByText('Assessoria')).toBeInTheDocument();
   });
 
+  // Para leitor de tela o rótulo precisa estar ligado ao nome, não só acima dele na ordem visual.
+  it('A1 acessível: cada nome fica num grupo nomeado pelo seu rótulo', () => {
+    montarRodape('Menthoros Run', 'Menthoros Run');
+
+    expect(within(screen.getByRole('group', { name: 'Treinador' })).getByText('Menthoros Run')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Assessoria' })).getByText('Menthoros Run')).toBeInTheDocument();
+  });
+
   it('N1: assessoria sem nome mostra "—" sob o rótulo', () => {
     montarRodape('Ana Souza', '');
 

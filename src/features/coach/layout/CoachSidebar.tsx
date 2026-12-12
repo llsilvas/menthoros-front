@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AVATAR_IMG_SLOT_PROPS, safeAvatarSrc } from '../../../shared/components/avatarSrc';
 import { LogoutButton } from '../../../shared/components/LogoutButton';
 import {
@@ -165,9 +165,9 @@ interface TenantSwitcherProps {
 }
 
 /** Papel de cada nome do rodapé: sem ele, coach e assessoria com o mesmo nome eram indistinguíveis (GAP-187). */
-function RotuloDoRodape({ children }: { children: string }) {
+function RotuloDoRodape({ id, children }: { id: string; children: string }) {
   return (
-    <Typography noWrap sx={{ fontSize: '0.6875rem', color: surface[500], lineHeight: 1.2, mb: 0.25 }}>
+    <Typography id={id} noWrap sx={{ fontSize: '0.6875rem', color: surface[400], lineHeight: 1.2, mb: 0.25 }}>
       {children}
     </Typography>
   );
@@ -184,6 +184,7 @@ function TenantSwitcher({
   const logoSrc = useLogoAssessoria(currentTenant.logoUrl, currentTenant.version);
   const open = Boolean(anchorEl);
 
+  const idRotulo = useId();
   const hasOptions =
     Array.isArray(availableTenants) && availableTenants.length > 0;
 
@@ -261,8 +262,8 @@ function TenantSwitcher({
 
       {!collapsed && (
         <>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <RotuloDoRodape>Assessoria</RotuloDoRodape>
+          <Box role="group" aria-labelledby={idRotulo} sx={{ flex: 1, minWidth: 0 }}>
+            <RotuloDoRodape id={idRotulo}>Assessoria</RotuloDoRodape>
             <Typography
               noWrap
               sx={{ fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.2, color: 'inherit' }}
@@ -367,6 +368,7 @@ export default function CoachSidebar({
     no compacto vale só para a sessão; ao voltar para uma tela larga, a preferência salva volta.
   */
   const compact = useCompactViewport();
+  const idRotuloTreinador = useId();
   const [collapsed, setCollapsed] = useState<boolean>(
     () => compact || lerPreferenciaRecolhida(),
   );
@@ -664,8 +666,8 @@ export default function CoachSidebar({
             >
               {coach.name.charAt(0).toUpperCase()}
             </Avatar>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <RotuloDoRodape>Treinador</RotuloDoRodape>
+            <Box role="group" aria-labelledby={idRotuloTreinador} sx={{ flex: 1, minWidth: 0 }}>
+              <RotuloDoRodape id={idRotuloTreinador}>Treinador</RotuloDoRodape>
               <Typography
                 noWrap
                 sx={{
