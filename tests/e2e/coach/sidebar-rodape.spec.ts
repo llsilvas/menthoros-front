@@ -31,6 +31,17 @@ test.use({ viewport: { width: 1280, height: 600 } })
 test('tela baixa e nomes longos: rótulos visíveis, rodapé abaixo da navegação e nomes truncados', async ({ page }) => {
   await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/v1/users/me**', (route) => route.fulfill({ json: ME }))
+  // O inbox lê `dashboard.roster.items`: o `[]` genérico derruba a página quando chega antes da asserção.
+  await page.route('**/api/v1/coach/dashboard*', (route) =>
+    route.fulfill({
+      json: {
+        generatedAt: '2026-08-15T12:00:00Z',
+        summary: { kpis: { totalAtletas: 0, ativos: 0, emAtencao: 0, treinosPlanejadosSemana: 0 }, atletasExibidos: 0, itensFilaAtencao: 0 },
+        roster: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 },
+        attentionQueue: [],
+      },
+    }),
+  )
   await autenticarComPkce(page, { roles: ['TECNICO'] })
 
   await page.goto('/#/coach/inbox')
