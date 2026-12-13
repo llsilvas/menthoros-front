@@ -78,7 +78,7 @@ export default function AthletePlanPage() {
       ) : (
         <>
           {plano.emRevisao && (
-            <Alert data-testid="plan-in-review" severity="info">
+            <Alert data-testid="plan-in-review" severity="info" role="status">
               Seu coach está ajustando este plano. Os dias marcados voltam assim que ele aprovar.
             </Alert>
           )}

@@ -162,7 +162,7 @@ describe('AthletePlanPage', () => {
   it('plano em revisão: selo no topo e selo no dia, que não vira descanso nem "sem treino"', () => {
     mock({ ...PLANO, emRevisao: true, diasEmRevisao: ['2026-07-02'], restDays: [{ dayOfWeek: 'QUINTA', reason: 'x' }] });
     renderPage();
-    expect(screen.getByTestId('plan-in-review')).toHaveTextContent('Seu coach está ajustando este plano.');
+    expect(screen.getByRole('status')).toHaveTextContent('Seu coach está ajustando este plano.');
     const quinta = screen.getAllByTestId('week-agenda-row')[3];
     expect(quinta).toHaveAttribute('data-in-review', 'true');
     expect(quinta).toHaveTextContent('Treino em ajuste');
