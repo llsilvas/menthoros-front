@@ -112,8 +112,9 @@ test.describe('PWA — service worker do app-shell', () => {
     page,
     context,
   }) => {
-    // Sem `aguardarSwControlando`: com o SW controlando, o `page.route` do IdP não intercepta a
-    // troca de code (ver cabeçalho). A garantia "nada de /api vem do SW" é do teste 1 + config.
+    // Sem `aguardarSwControlando`: este caso não depende do SW no controle. (O `page.route` do IdP
+    // intercepta com ou sem ele — medido em `atualizacao.spec.ts`.) A garantia "nada de /api vem do
+    // SW" é do teste 1 + config.
     await autenticarComPkce(page)
     await mockarAtletas(page)
     await page.goto(ATLETAS_URL)

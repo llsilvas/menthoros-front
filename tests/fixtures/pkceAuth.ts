@@ -31,6 +31,9 @@ import { IDP_CLIENT_ID, ISSUER, REDIRECT_URI } from './idp'
  */
 const REDIRECT = REDIRECT_URI
 
+/** Devolve para o `redirect_uri` que o app pediu: um spec pode servir o app em outra origem. */
+const retornoDe = (url: URL) => url.searchParams.get('redirect_uri') ?? REDIRECT
+
 interface OpcoesAuth {
   /** Papéis no token. Default cobre o coach; use `['ATLETA']` para o outro shell. */
   roles?: string[]
@@ -85,7 +88,7 @@ export async function autenticarComPkce(page: Page, { roles = ['ADMIN'] }: Opcoe
     // o retorno do fluxo — inclusive a restauração de destino e a limpeza da URL.
     await route.fulfill({
       status: 302,
-      headers: { location: `${REDIRECT}?code=codigo-de-teste&state=${encodeURIComponent(state)}` },
+      headers: { location: `${retornoDe(url)}?code=codigo-de-teste&state=${encodeURIComponent(state)}` },
       body: '',
     })
   })
@@ -183,7 +186,7 @@ export async function semSessaoNoProvedor(page: Page) {
 
     await route.fulfill({
       status: 302,
-      headers: { location: `${REDIRECT}?error=login_required&state=${encodeURIComponent(state)}` },
+      headers: { location: `${retornoDe(url)}?error=login_required&state=${encodeURIComponent(state)}` },
       body: '',
     })
   })

@@ -2,6 +2,7 @@ import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../context/auth/useAuth';
 import { ROUTES } from '../../constants/routes';
+import { AvisoNovaVersao } from '../../pwa/AvisoNovaVersao';
 
 export default function ProtectedRoute() {
   const { isAuthenticated, carregando } = useAuth();
@@ -28,5 +29,11 @@ export default function ProtectedRoute() {
     return <Navigate to={ROUTES.LOGIN} replace state={{ de: location.pathname }} />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      {/* Aqui, e não num layout: é o único ponto depois do gate de sessão comum aos três shells. */}
+      <AvisoNovaVersao />
+      <Outlet />
+    </>
+  );
 }

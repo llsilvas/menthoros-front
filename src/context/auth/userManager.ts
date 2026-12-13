@@ -60,6 +60,39 @@ export function ehRetornoDeAutorizacao(url: string = window.location.href): bool
   return params.has('code') && params.has('state');
 }
 
+/** `true` quando a URL é a volta do logout no Keycloak (`post_logout_redirect_uri` com `logout=1`). */
+export function ehRetornoDeLogout(url: string = window.location.href): boolean {
+  return new URL(url).searchParams.get('logout') === '1';
+}
+
+/**
+ * A marca é lida **uma vez por carga de página** e lembrada: o `StrictMode` roda o bootstrap duas
+ * vezes, e a segunda execução encontraria a URL já limpa pela primeira — e restauraria a sessão
+ * com `prompt=none`, que é o defeito que a marca existe para evitar.
+ */
+let retornoDeLogout = false;
+
+/**
+ * `true` se esta carga de página é a volta do logout. Na primeira detecção, tira da barra de
+ * endereço a marca e qualquer resto de fluxo OIDC que tenha vindo junto, para um retorno de logout
+ * nunca virar troca de código nem erro visível.
+ */
+export function consumirRetornoDeLogout(): boolean {
+  if (!retornoDeLogout && ehRetornoDeLogout()) {
+    retornoDeLogout = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('logout');
+    window.history.replaceState({}, document.title, url.toString());
+    limparParametrosDeAutorizacao();
+  }
+  return retornoDeLogout;
+}
+
+/** Esquece a volta do logout — usar apenas em testes (isola um teste do anterior). */
+export function esquecerRetornoDeLogout(): void {
+  retornoDeLogout = false;
+}
+
 /**
  * `true` quando o Keycloak recusou uma tentativa **silenciosa** de restaurar a sessão.
  *

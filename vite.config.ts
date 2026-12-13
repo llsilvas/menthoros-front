@@ -27,7 +27,9 @@ export default defineConfig(({ mode }) => {
        *   container (nginx serve com `no-store`). Precacheado, serviria URL de backend/IdP
        *   obsoleta depois de um redeploy.
        * - `registerType: 'prompt'`: nunca `autoUpdate` — um reload automático no meio do fluxo
-       *   PKCE perderia o `state`. Versão nova ativa no próximo cold start (custo aceito).
+       *   PKCE perderia o `state`. O `sw.js` gerado espera o `SKIP_WAITING` que o clique no aviso
+       *   envia. `injectRegister: false`: quem registra e observa o service worker é
+       *   `src/pwa/atualizacao.ts`, pela API nativa, e não o cliente do plugin.
        */
       VitePWA({
         registerType: 'prompt',

@@ -62,6 +62,14 @@ describe('oidcConfig', () => {
     expect(oidcSettings.redirect_uri).not.toContain('#');
   });
 
+  // fix-logout-redirect-to-login (A1): voltar do logout na raiz caía na landing pública. A marca
+  // vai na query, não no hash — fragmento em URI de retorno OIDC é frágil, e a raiz já é aceita
+  // pelo curinga `/*` do realm.
+  it('volta do logout para a raiz com a marca ?logout=1, distinta do callback de login', () => {
+    expect(oidcSettings.post_logout_redirect_uri).toBe(`${window.location.origin}/?logout=1`);
+    expect(oidcSettings.post_logout_redirect_uri).not.toBe(oidcSettings.redirect_uri);
+  });
+
   /**
    * `stateStore` é diferente do `userStore` e **precisa** persistir: guarda o `code_verifier` do
    * PKCE durante o redirect, e o redirect recarrega a página. Em memória, a troca do `code` por

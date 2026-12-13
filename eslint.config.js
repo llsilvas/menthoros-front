@@ -33,7 +33,7 @@ const RAW_COLOR_ALLOWLIST = [
 ]
 
 export default tseslint.config([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dist-e2e-b']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

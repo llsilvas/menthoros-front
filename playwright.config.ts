@@ -44,9 +44,13 @@ export default defineConfig({
    * O `env` fixa a identidade do provedor: é o que a fixture PKCE intercepta. Variável já presente
    * no processo tem prioridade sobre arquivo `.env` no Vite, então isto vence o `.env` local sem
    * precisar removê-lo.
+   *
+   * Duas builds: `dist` (A, a que o preview serve) e `dist-e2e-b` (B), que só o spec de atualização
+   * do PWA usa, pelo servidor próprio dele. Os dois valores de `VITE_BUILD_ID` são explícitos para
+   * que uma variável herdada do ambiente não consiga igualar as builds.
    */
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PORTA_E2E} --strictPort`,
+    command: `npm run build && VITE_BUILD_ID=B npx vite build --outDir dist-e2e-b && npm run preview -- --port ${PORTA_E2E} --strictPort`,
     url: APP_ORIGIN,
     reuseExistingServer: false,
     timeout: 180_000,
@@ -56,6 +60,7 @@ export default defineConfig({
       VITE_KEYCLOAK_URL: IDP_ORIGIN,
       VITE_KEYCLOAK_REALM: IDP_REALM,
       VITE_KEYCLOAK_CLIENT_ID: IDP_CLIENT_ID,
+      VITE_BUILD_ID: 'A',
     },
   },
 })
