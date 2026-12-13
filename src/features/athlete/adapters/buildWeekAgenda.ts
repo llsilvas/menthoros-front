@@ -44,6 +44,11 @@ export interface AgendaDay {
    * entra aqui de propósito — é texto escrito para o treinador.
    */
   descansoPrescrito: boolean;
+  /**
+   * Treino que o coach está ajustando num plano reaberto (add-reopened-plan-workout-freeze, D5):
+   * o backend omite o treino e manda a data em `diasEmRevisao`. Tem precedência sobre o descanso.
+   */
+  emRevisao: boolean;
 }
 
 export interface WeekAgenda {
@@ -102,17 +107,20 @@ export function buildWeekAgenda(plano: PlanoSemanal, hoje: Date = new Date()): W
     (plano.restDays ?? []).map((d) => indiceDoDia(d.dayOfWeek)).filter((i) => i >= 0),
   );
 
+  const datasEmRevisao = new Set(plano.diasEmRevisao ?? []);
+
   const dias: AgendaDay[] = dates.map((date, indiceNaSemana) => {
     const iso = toIso(date);
-    const descansoPrescrito = indicesDeDescanso.has(indiceNaSemana);
+    const emRevisao = datasEmRevisao.has(iso);
+    const descansoPrescrito = !emRevisao && indicesDeDescanso.has(indiceNaSemana);
     const treino = treinos.find((t) => t.dataTreino === iso);
     const isToday = isSameDay(date, hoje);
     const status = statusDoDia(treino, date, hoje);
-    if (!treino) return { date, iso, isToday, status, workout: null, descansoPrescrito };
+    if (!treino) return { date, iso, isToday, status, workout: null, descansoPrescrito, emRevisao };
     const durationMin = duracaoMinutos(treino.duracaoMin);
     const { km, estimada } = distancia(treino, durationMin);
     return {
-      date, iso, isToday, status, descansoPrescrito,
+      date, iso, isToday, status, descansoPrescrito, emRevisao,
       workout: {
         title: tipoTreinoLabel(treino.tipoTreino),
         description: treino.descricao ?? '',

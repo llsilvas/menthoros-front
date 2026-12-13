@@ -29,6 +29,7 @@ function dia(over: Partial<AgendaDay> = {}): AgendaDay {
         isToday: false,
         status: 'concluido',
         descansoPrescrito: false,
+        emRevisao: false,
         workout: {
             title: 'Tempo',
             description: 'Dois blocos de tempo.',

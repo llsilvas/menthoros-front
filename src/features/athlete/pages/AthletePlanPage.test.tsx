@@ -158,6 +158,27 @@ describe('AthletePlanPage', () => {
     expect(banners[banners.length - 1]).toHaveTextContent('Maratona SP');
   });
 
+  // add-reopened-plan-workout-freeze, D5: o treino em revisão vem omitido; o dia mostra o selo.
+  it('plano em revisão: selo no topo e selo no dia, que não vira descanso nem "sem treino"', () => {
+    mock({ ...PLANO, emRevisao: true, diasEmRevisao: ['2026-07-02'], restDays: [{ dayOfWeek: 'QUINTA', reason: 'x' }] });
+    renderPage();
+    expect(screen.getByTestId('plan-in-review')).toHaveTextContent('Seu coach está ajustando este plano.');
+    const quinta = screen.getAllByTestId('week-agenda-row')[3];
+    expect(quinta).toHaveAttribute('data-in-review', 'true');
+    expect(quinta).toHaveTextContent('Treino em ajuste');
+    expect(quinta).toHaveTextContent('Ele aparece aqui quando for aprovado.');
+    expect(quinta).not.toHaveTextContent(/Sem treino|Descanso/);
+    expect(within(quinta).queryByRole('button')).toBeNull();
+    expect(screen.getAllByText('Treino em ajuste')).toHaveLength(1);
+  });
+
+  it('plano fora de revisão: sem selo', () => {
+    mock({ ...PLANO, emRevisao: false, diasEmRevisao: [] });
+    renderPage();
+    expect(screen.queryByTestId('plan-in-review')).toBeNull();
+    expect(screen.queryByText('Treino em ajuste')).toBeNull();
+  });
+
   it('a faixa aparece mesmo sem plano aprovado', () => {
     mock(null);
     renderPage();
