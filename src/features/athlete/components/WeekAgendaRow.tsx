@@ -72,6 +72,7 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
       data-status={dia.status}
       data-today={hoje ? 'true' : undefined}
       data-prova={isProva ? 'true' : undefined}
+      data-in-review={dia.emRevisao ? 'true' : undefined}
       sx={{
         borderBottom: `1px solid ${surface[700]}`,
         bgcolor: isProva ? alpha(primary[500], 0.10) : hoje ? alpha(primary[500], 0.06) : 'transparent',
@@ -139,7 +140,14 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
           ) : (
             /* show-descanso-no-plano, CA4: descanso prescrito pela IA x dia sem nada. O motivo do
                backend NÃO entra aqui — é texto escrito para o treinador. */
-            dia.descansoPrescrito ? (
+            dia.emRevisao ? (
+              <Box>
+                <Typography variant="body1" sx={{ color: surface[300] }}>Treino em ajuste</Typography>
+                <Typography variant="body2" sx={{ color: surface[500], fontSize: '0.75rem' }}>
+                  Seu coach está mudando este treino. Ele aparece aqui quando for aprovado.
+                </Typography>
+              </Box>
+            ) : dia.descansoPrescrito ? (
               <Box>
                 <Typography variant="body1" sx={{ color: surface[400] }}>Descanso</Typography>
                 <Typography variant="body2" sx={{ color: surface[500], fontSize: '0.75rem' }}>

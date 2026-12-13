@@ -18,6 +18,7 @@ describe('WeekAgendaRow — descanso prescrito x dia vazio', () => {
         status: 'descanso',
         workout: null,
         descansoPrescrito: false,
+        emRevisao: false,
         ...over,
     });
 
