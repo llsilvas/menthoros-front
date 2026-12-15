@@ -46,4 +46,6 @@ export interface AthleteWorkoutAnalysis {
     planejado?: AthleteAnalysisPlanejado;
     /** Ausente sem planejado vinculado ou sem dimensão comparável. */
     veredito?: WorkoutPlanVerdict;
+    /** `true` quando o treino planejado está em revisão do treinador: sem comparação nem veredito até a aprovação. */
+    prescricaoEmRevisao?: boolean;
 }

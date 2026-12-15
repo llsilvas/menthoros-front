@@ -29,6 +29,24 @@ describe('WorkoutAnalysisCard', () => {
         expect(screen.queryByText('Garmin Forerunner 970')).toBeNull();
     });
 
+    it.each([['done', done], ['pending', { ...done, status: 'pending' as const }]])(
+        'prescrição em revisão (%s): avisa que a comparação volta com a aprovação e não mostra plano nem veredito (N7l)',
+        (_nome, base) => {
+            render(<WorkoutAnalysisCard view={{ ...base, planLine: undefined, prescricaoEmRevisao: true }} />);
+
+            expect(screen.getByTestId('prescricao-em-revisao')).toHaveTextContent(
+                'Seu coach está ajustando este treino. A comparação com o plano volta quando ele aprovar.',
+            );
+            expect(screen.queryByText(/plano 61 min/)).not.toBeInTheDocument();
+        },
+    );
+
+    it('sem revisão o aviso não aparece', () => {
+        render(<WorkoutAnalysisCard view={done} />);
+
+        expect(screen.queryByTestId('prescricao-em-revisao')).not.toBeInTheDocument();
+    });
+
     it('done, fechado: métricas em uma linha, linha de plano e só o reconhecimento (resumo) visíveis', () => {
         render(<WorkoutAnalysisCard view={done} />);
 

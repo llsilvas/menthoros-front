@@ -42,6 +42,8 @@ export interface WorkoutAnalysisView {
     verdict: WorkoutVerdictView | null;
     /** "Garmin Forerunner 970" quando o treino veio do Garmin (licença, D6); ausente nas demais fontes. */
     attribution?: string;
+    /** Planejado em revisão do treinador: o card avisa em vez de comparar (add-reopened-plan-derived-views, D3). */
+    prescricaoEmRevisao?: boolean;
 }
 
 /**
@@ -98,6 +100,7 @@ export function buildWorkoutAnalysisView(dto: AthleteWorkoutAnalysis): WorkoutAn
         metrics,
         planLine: algumDifere && planParts.length > 0 ? `plano ${planParts.join(' · ')}` : undefined,
         verdict: dto.veredito != null ? VERDICT_VIEW[dto.veredito] : null,
+        prescricaoEmRevisao: dto.prescricaoEmRevisao === true,
         attribution: fonteDe(executado.fonteDados) === 'GARMIN' ? rotuloGarmin(executado.deviceName) : undefined,
     };
 }

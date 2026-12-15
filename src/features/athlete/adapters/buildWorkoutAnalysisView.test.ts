@@ -30,6 +30,23 @@ describe('buildWorkoutAnalysisView', () => {
         expect(buildWorkoutAnalysisView(completa).attribution).toBeUndefined();
     });
 
+    it('prescrição em revisão: propaga o aviso e nada de plano nem veredito (N7l)', () => {
+        const view = buildWorkoutAnalysisView({
+            ...completa,
+            planejado: undefined,
+            veredito: undefined,
+            prescricaoEmRevisao: true,
+        });
+
+        expect(view.prescricaoEmRevisao).toBe(true);
+        expect(view.planLine).toBeUndefined();
+        expect(view.verdict).toBeNull();
+    });
+
+    it('sem revisão o aviso fica desligado', () => {
+        expect(buildWorkoutAnalysisView(completa).prescricaoEmRevisao).toBe(false);
+    });
+
     it('done: quatro textos e chip do RPE', () => {
         const view = buildWorkoutAnalysisView(completa);
 

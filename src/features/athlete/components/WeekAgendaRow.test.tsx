@@ -101,3 +101,22 @@ describe('WeekAgendaRow — dia da prova', () => {
         expect(screen.getByTestId('week-agenda-row')).not.toHaveAttribute('data-prova');
     });
 });
+
+describe('WeekAgendaRow — dia em ajuste com outro treino visível (D1-sel)', () => {
+    it('mostra o selo de ajuste mesmo havendo outro treino no dia, sem esconder o treino', () => {
+        const d = diaConcluido(false);
+        d.emRevisao = true;
+        renderRow(d);
+
+        expect(screen.getByTestId('dia-em-ajuste')).toHaveTextContent('Outro treino deste dia está em ajuste');
+        expect(screen.getByText('Tempo')).toBeInTheDocument();
+        expect(screen.getByTestId('week-agenda-row')).toHaveAttribute('data-in-review', 'true');
+    });
+
+    it('sem revisão não há selo', () => {
+        renderRow(diaConcluido(false));
+
+        expect(screen.queryByTestId('dia-em-ajuste')).toBeNull();
+    });
+});
+

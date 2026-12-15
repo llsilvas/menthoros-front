@@ -125,6 +125,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
               {isProva
                 ? metaLinhaProva(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinhaProva(dia)}</Typography>
                 : metaLinha(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinha(dia)}</Typography>}
+              {dia.emRevisao && (
+                <Typography data-testid="dia-em-ajuste" variant="caption" sx={{ color: surface[400] }}>
+                  Outro treino deste dia está em ajuste
+                </Typography>
+              )}
               {w.analiseDisponivel && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: primary[500] }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
