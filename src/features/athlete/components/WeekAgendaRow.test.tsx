@@ -113,6 +113,14 @@ describe('WeekAgendaRow — dia em ajuste com outro treino visível (D1-sel)', (
         expect(screen.getByTestId('week-agenda-row')).toHaveAttribute('data-in-review', 'true');
     });
 
+    it('o selo entra no nome acessível do botão da linha', () => {
+        const d = diaConcluido(false);
+        d.emRevisao = true;
+        renderRow(d);
+
+        expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/em ajuste$/);
+    });
+
     it('sem revisão não há selo', () => {
         renderRow(diaConcluido(false));
 

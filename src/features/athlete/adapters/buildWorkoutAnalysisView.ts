@@ -52,7 +52,10 @@ export interface WorkoutAnalysisView {
  * testável com `*.test.ts` simples.
  */
 export function buildWorkoutAnalysisView(dto: AthleteWorkoutAnalysis): WorkoutAnalysisView {
-    const { executado, planejado } = dto;
+    const { executado } = dto;
+    // Em revisão a comparação não existe para o atleta, mesmo que o DTO traga planejado/veredito (D3).
+    const emRevisao = dto.prescricaoEmRevisao === true;
+    const planejado = emRevisao ? undefined : dto.planejado;
     const metrics: WorkoutAnalysisMetricItem[] = [];
     const planParts: string[] = [];
     let algumDifere = false;
@@ -99,8 +102,8 @@ export function buildWorkoutAnalysisView(dto: AthleteWorkoutAnalysis): WorkoutAn
             : undefined,
         metrics,
         planLine: algumDifere && planParts.length > 0 ? `plano ${planParts.join(' · ')}` : undefined,
-        verdict: dto.veredito != null ? VERDICT_VIEW[dto.veredito] : null,
-        prescricaoEmRevisao: dto.prescricaoEmRevisao === true,
+        verdict: !emRevisao && dto.veredito != null ? VERDICT_VIEW[dto.veredito] : null,
+        prescricaoEmRevisao: emRevisao,
         attribution: fonteDe(executado.fonteDados) === 'GARMIN' ? rotuloGarmin(executado.deviceName) : undefined,
     };
 }

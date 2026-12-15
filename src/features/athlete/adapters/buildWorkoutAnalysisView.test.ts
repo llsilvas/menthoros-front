@@ -43,6 +43,18 @@ describe('buildWorkoutAnalysisView', () => {
         expect(view.verdict).toBeNull();
     });
 
+    it('prescrição em revisão com planejado e veredito no DTO: o adapter não deixa vazar a comparação', () => {
+        const view = buildWorkoutAnalysisView({
+            ...completa,
+            veredito: 'ABAIXO_DO_PLANO',
+            prescricaoEmRevisao: true,
+        });
+
+        expect(view.prescricaoEmRevisao).toBe(true);
+        expect(view.planLine).toBeUndefined();
+        expect(view.verdict).toBeNull();
+    });
+
     it('sem revisão o aviso fica desligado', () => {
         expect(buildWorkoutAnalysisView(completa).prescricaoEmRevisao).toBe(false);
     });

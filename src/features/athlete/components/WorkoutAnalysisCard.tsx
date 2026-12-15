@@ -84,6 +84,7 @@ export function WorkoutAnalysisCard({ view, embedded = false }: WorkoutAnalysisC
             {view.prescricaoEmRevisao && (
                 <Typography
                     data-testid="prescricao-em-revisao"
+                    role="status"
                     variant="caption"
                     sx={{ color: surface[300], textWrap: 'pretty' }}
                 >
