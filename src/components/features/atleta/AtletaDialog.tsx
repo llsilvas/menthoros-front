@@ -292,7 +292,8 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                         {formData.temLesao && (
                             <Grid size={12}>
                                 <TextField label="Descrição da lesão" name="descricaoLesao" value={formData.descricaoLesao} onChange={handleChange}
-                                    error={Boolean(errors.descricaoLesao)} helperText={errors.descricaoLesao} fullWidth required size="small" />
+                                    error={Boolean(errors.descricaoLesao)} fullWidth required size="small"
+                                    helperText={errors.descricaoLesao ?? 'Desmarcar "Possui lesão ou restrição" libera o atleta e registra a liberação com o seu usuário; os próximos treinos retomam de forma gradual. Se ele reportou dor que você ainda não viu, dê ciência no Inbox antes.'} />
                             </Grid>
                         )}
                     </Grid>

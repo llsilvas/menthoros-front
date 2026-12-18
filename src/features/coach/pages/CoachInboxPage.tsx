@@ -1022,6 +1022,7 @@ function CoachInboxPage() {
                     onOpenPlan={() => setActiveTab('plan')}
                     nextAthlete={proximoEmAtencao}
                     onNext={irParaProximoEmAtencao}
+                    onLesaoDecidida={handleCienteRegistrado}
                   />
                 ) : null}
 

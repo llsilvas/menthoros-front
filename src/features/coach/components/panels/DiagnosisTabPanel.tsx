@@ -10,6 +10,7 @@ import { DiagnosisCard } from '../DiagnosisCard';
 import { PmcChartControls } from '../../../athlete/components/PmcChartControls';
 import type { PMCViewMode } from '../../../athlete/components/PmcChartControls';
 import { AIInsightCard } from '../AIInsightCard';
+import { InjuryDecisionActions } from '../InjuryDecisionActions';
 import { PmcBackfillNotice } from '../PmcBackfillNotice';
 import { usePmcBackfillNotice } from '../../../../hooks/usePmcBackfillNotice';
 import type { CoachAttentionItem } from '../../../../types/Coach';
@@ -106,10 +107,12 @@ interface DiagnosisTabPanelProps {
   /** Próximo atleta com sinal na lista visível; `null` = fim da fila. Só lido quando há sinal. */
   nextAthlete?: NextInAttention | null;
   onNext?: () => void;
+  /** Depois de ciência, manutenção da restrição ou liberação confirmadas pelo backend. */
+  onLesaoDecidida?: (atletaId: string) => void;
 }
 
 export function DiagnosisTabPanel({
-  selected, attentionItem, attentionRecencyDays = null, limiareisInferidos, pmc, onOpenPlan, nextAthlete = null, onNext,
+  selected, attentionItem, attentionRecencyDays = null, limiareisInferidos, pmc, onOpenPlan, nextAthlete = null, onNext, onLesaoDecidida,
 }: DiagnosisTabPanelProps) {
   const metrics = buildDiagnosisMetrics(selected);
   const statusColor = PLAN_STATUS_COLOR[selected.planStatus];
@@ -150,7 +153,14 @@ export function DiagnosisTabPanel({
             evidência, `rationale` e `sourceRules`; nada disso era renderizado separado — chegava
             amassado no `notes`, um texto livre concatenado dos avisos do perfil.
           */
-          <AIInsightCard item={attentionItem} recencyDays={attentionRecencyDays} />
+          <>
+            <AIInsightCard item={attentionItem} recencyDays={attentionRecencyDays} />
+            <InjuryDecisionActions
+              atletaId={attentionItem.atletaId}
+              motivos={attentionItem.motivos ?? [attentionItem.primaryReason]}
+              onDecidido={(id) => onLesaoDecidida?.(id)}
+            />
+          </>
         ) : (
           // Sem sinal ativo não há o que estruturar: cai no resumo do perfil.
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
