@@ -52,6 +52,10 @@ export interface AthleteHome {
   proximoTreino?: AthleteProximoTreino;
   realizadoHoje?: AthleteRealizadoHoje;
   metricasChave?: AthleteMetricasChave;
+  /** Lesão ativa (D11): é o que faz o bloco "Lesão em acompanhamento" aparecer no check-in. */
+  temLesao?: boolean;
+  /** Texto da lesão ativa; omitido sem lesão ativa. */
+  descricaoLesao?: string;
 }
 
 export interface AthleteReadinessFatores {

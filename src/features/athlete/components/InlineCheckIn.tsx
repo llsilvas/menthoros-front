@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
@@ -10,6 +11,7 @@ import {
 import { elevation } from '../../../shared/design-tokens';
 import { radius } from '../../../shared/design-tokens/density';
 import { surface, semantic } from '../../../theme/tokens';
+import { PainBridge } from './PainBridge';
 import { CHECKIN_ITENS, type CheckinItemKey, type NivelInline, type SelecaoInline } from '../adapters/inlineCheckinMapping';
 
 export interface InlineCheckInProps {
@@ -21,6 +23,10 @@ export interface InlineCheckInProps {
   onSelecionar: (key: CheckinItemKey) => void;
   /** Abre o `QuickCheckInModal` para quem quer os sliders 1–10. */
   onMaisDetalhes: () => void;
+  /** Ponte "Está doendo?": só aparece com Dores em "fortes" (CA29). Ausente, a ponte não existe. */
+  onAvisarDor?: () => void;
+  /** Bloco acima da grade ("Lesão em acompanhamento"), só com lesão ativa. */
+  topo?: ReactNode;
 }
 
 const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
@@ -31,12 +37,14 @@ const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
 const COR_NIVEL: Record<NivelInline, string> = { 3: semantic.success[500], 2: semantic.warning[500], 1: semantic.danger[500] };
 
 /** Check-in de prontidão em cinco toques, sem modal (design D2). Cada alvo cicla ruim → médio → bom. */
-export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes }: InlineCheckInProps) {
+export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes, onAvisarDor, topo }: InlineCheckInProps) {
   const total = CHECKIN_ITENS.length;
   const feitos = total - pendentes;
 
   return (
     <Box sx={{ bgcolor: elevation.card, border: `1px solid ${surface[700]}`, borderRadius: radius.lg, p: 2, display: 'flex', flexDirection: 'column', gap: 1.75 }}>
+      {topo}
+
       <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Typography variant="h6">Como você acordou?</Typography>
         <Typography variant="caption" sx={{ color: surface[500] }}>toque para mudar</Typography>
@@ -77,6 +85,10 @@ export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSe
           );
         })}
       </Box>
+
+      {onAvisarDor && selecao.doresMusculares === 1 && (
+        <PainBridge texto="Está doendo? Avise seu treinador." onClick={onAvisarDor} />
+      )}
 
       {error && (
         <Alert severity="warning" variant="outlined">Não foi possível salvar seu check-in. Tente de novo.</Alert>

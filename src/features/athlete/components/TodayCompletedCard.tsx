@@ -9,6 +9,7 @@ import { WorkoutAnalysisCard } from './WorkoutAnalysisCard';
 import { WorkoutVerdictChip } from './WorkoutVerdictChip';
 import { FonteAttribution } from '../../../components/common/FonteAttribution';
 import { ShareWorkoutButton } from './share/ShareWorkoutButton';
+import { PainBridge } from './PainBridge';
 
 export interface TodayCompletedCardProps {
   realizado: AthleteRealizadoHoje;
@@ -16,10 +17,12 @@ export interface TodayCompletedCardProps {
   comentario?: string;
   /** Análise de IA do mesmo treino (pending/done); ausente, o card fica só com o resumo. */
   analysisView?: WorkoutAnalysisView | null;
+  /** Ponte "Quer explicar para seu treinador?": só com `DOR` já salva no feedback (CA30, CA42). */
+  onAvisarDor?: () => void;
 }
 
 /** Resumo do dia quando o feedback já foi respondido (D1, estado FEITO). */
-export function TodayCompletedCard({ realizado, sensacoes = [], comentario, analysisView }: TodayCompletedCardProps) {
+export function TodayCompletedCard({ realizado, sensacoes = [], comentario, analysisView, onAvisarDor }: TodayCompletedCardProps) {
   return (
     <Card
       variant="solid"
@@ -45,6 +48,9 @@ export function TodayCompletedCard({ realizado, sensacoes = [], comentario, anal
         <Typography variant="body2" sx={{ color: primary[400] }}>
           {sensacoes.map((s) => SENSACAO_LABELS[s]).join(', ')}
         </Typography>
+      )}
+      {onAvisarDor && sensacoes.includes('DOR') && (
+        <PainBridge texto="Quer explicar para seu treinador?" onClick={onAvisarDor} />
       )}
       {comentario && (
         <Typography variant="body2" sx={{ color: surface[300], fontStyle: 'italic' }}>{comentario}</Typography>

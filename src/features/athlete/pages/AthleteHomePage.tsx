@@ -14,6 +14,8 @@ import { QuickCheckInModal } from '../components/QuickCheckInModal';
 import type { QuickCheckInData } from '../components/QuickCheckInModal';
 import { InlineCheckIn } from '../components/InlineCheckIn';
 import { CheckInStatusRow } from '../components/CheckInStatusRow';
+import { PainEntryRow } from '../components/PainEntryRow';
+import { InjuryActiveBlock } from '../components/InjuryActiveBlock';
 import { KudosCard } from '../components/KudosCard';
 import { WeekOverviewCard } from '../components/WeekOverviewCard';
 import { WeekClosedBanner } from '../components/WeekClosedBanner';
@@ -112,6 +114,16 @@ export default function AthleteHomePage() {
       await fetchCheckinAtual();
     },
   });
+
+  // Toda entrada do sinal de dor descarrega o check-in agendado antes de navegar (CA41): o reporte pesa mais
+  // que o check-in, então navega com sucesso ou erro do envio.
+  const irParaReporteDeDor = async () => {
+    try {
+      await inline.flush();
+    } finally {
+      navigate(ROUTES.ATHLETE_INJURY_NEW);
+    }
+  };
 
   useEffect(() => {
     fetchHome();
@@ -239,6 +251,8 @@ export default function AthleteHomePage() {
           error={inline.error}
           onSelecionar={inline.selecionar}
           onMaisDetalhes={() => setCheckInOpen(true)}
+          onAvisarDor={irParaReporteDeDor}
+          topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} onAvisarDor={irParaReporteDeDor} /> : undefined}
         />
       ) : (
         <CheckInStatusRow
@@ -248,6 +262,8 @@ export default function AthleteHomePage() {
           onEditar={() => setInlineAberto(true)}
         />
       )}
+
+      <PainEntryRow onClick={irParaReporteDeDor} />
 
       {todayState === 'FEITO_SEM_FEEDBACK' && home?.realizadoHoje && (
         <TodayFeedbackCard
@@ -264,6 +280,7 @@ export default function AthleteHomePage() {
           sensacoes={home.realizadoHoje.sensacoes as Sensacao[] | undefined}
           comentario={home.realizadoHoje.feedbackAtleta}
           analysisView={workoutAnalysisView}
+          onAvisarDor={irParaReporteDeDor}
         />
       )}
 

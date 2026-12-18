@@ -622,4 +622,147 @@ describe('AthleteHomePage', () => {
       expect(screen.queryByText(/de calibração/i)).toBeNull();
     });
   });
+  describe('sinal de dor (add-injury-clearance-flow)', () => {
+    const REPORTE = '/athlete/lesao/nova';
+    const realizado = { id: 'r1', fonteDados: 'MANUAL', tipoTreino: 'FACIL', duracaoMin: 40, percepcaoEsforco: 6 };
+    const homeComRealizado = (extra: Record<string, unknown>) => ({
+      hoje: HOJE_ISO, realizadoHoje: { ...realizado, ...extra },
+      metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' as const },
+    });
+
+    it('CA28: a linha "Senti dor ou lesão nova" aparece com o check-in pendente e abre o reporte', async () => {
+      mockHome();
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
+    it('CA28: e também com o check-in feito', async () => {
+      mockHome();
+      vi.mocked(useCheckinAtual).mockReturnValue({
+        checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined),
+      });
+      renderPage();
+      expect(screen.getByText('Check-in de hoje feito')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
+    describe('ponte do card (CA29, CA41)', () => {
+      const comCheckinFeito = (registrar = vi.fn().mockResolvedValue(CHECKIN_HOJE)) => {
+        mockHome();
+        vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+        vi.mocked(useCheckinAtual).mockReturnValue({
+          checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined),
+        });
+        renderPage();
+        return registrar;
+      };
+
+      it('CA29: só aparece com Dores em "fortes" e some em "leves"', async () => {
+        comCheckinFeito();
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        expect(screen.queryByText(/está doendo\?/i)).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // nenhuma → fortes
+        expect(screen.getByText(/está doendo\? avise seu treinador/i)).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // fortes → leves
+        expect(screen.queryByText(/está doendo\?/i)).toBeNull();
+      });
+
+      it('CA41: tocar a ponte antes dos 600 ms envia o check-in e só depois navega', async () => {
+        const registrar = comCheckinFeito();
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+        expect(registrar).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).toHaveBeenCalledTimes(1);
+        expect(registrar.mock.calls[0][0]).toMatchObject({ doresMusculares: 8 });
+        expect(registrar.mock.invocationCallOrder[0]).toBeLessThan(navigateMock.mock.invocationCallOrder[0]);
+      });
+
+      it('CA41: com o envio falhando, navega mesmo assim', async () => {
+        const registrar = comCheckinFeito(vi.fn().mockRejectedValue(new Error('500')));
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).toHaveBeenCalledTimes(1);
+      });
+
+      it('CA41: com o check-in incompleto navega direto, sem envio', async () => {
+        mockHome();
+        const registrar = vi.fn().mockResolvedValue(CHECKIN_HOJE);
+        vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // 1 de 5
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('ponte do feedback pós-treino (CA30, CA42)', () => {
+      it('marcar DOR sem salvar não mostra a ponte', async () => {
+        mockHome({ home: homeComRealizado({}) });
+        renderPage();
+        await userEvent.click(screen.getByRole('radio', { name: '6' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: /^dor$/i }));
+        expect(screen.getByRole('checkbox', { name: /^dor$/i })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.queryByText(/quer explicar para seu treinador/i)).toBeNull();
+      });
+
+      it('salvar com RPE e DOR grava o feedback com a sensação', async () => {
+        mockHome({ home: homeComRealizado({}) });
+        renderPage();
+        await userEvent.click(screen.getByRole('radio', { name: '6' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: /^dor$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
+        expect(feedbackEnviar).toHaveBeenCalledWith('r1', { percepcaoEsforco: 6, sensacoes: ['DOR'], comentario: undefined });
+      });
+
+      it('com o feedback salvo com DOR, a ponte aparece e leva ao reporte', async () => {
+        mockHome({ home: homeComRealizado({ sensacoes: ['DOR'], feedbackRegistradoEm: '2026-08-26T19:00:00' }) });
+        renderPage();
+        expect(screen.getByText(/quer explicar para seu treinador\?/i)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+      });
+
+      it('com o feedback salvo sem DOR, não aparece', () => {
+        mockHome({ home: homeComRealizado({ sensacoes: ['PERNAS_PESADAS'], feedbackRegistradoEm: '2026-08-26T19:00:00' }) });
+        renderPage();
+        expect(screen.queryByText(/quer explicar para seu treinador/i)).toBeNull();
+      });
+    });
+
+    describe('bloco de lesão no check-in (D11)', () => {
+      it('com temLesao no payload da Home mostra o bloco com a descrição e o aviso de que o plano não muda', async () => {
+        mockHome({ home: { hoje: HOJE_ISO, temLesao: true, descricaoLesao: 'dor no joelho direito' } });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        expect(screen.getByText('Lesão em acompanhamento')).toBeInTheDocument();
+        expect(screen.getByText('dor no joelho direito')).toBeInTheDocument();
+        expect(screen.getByText(/nada muda no seu plano até o treinador decidir/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /estou sem dor — avisar meu treinador/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /fui liberado pelo médico/i })).toBeInTheDocument();
+      });
+
+      it('sem lesão ativa o bloco não existe', async () => {
+        mockHome();
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        expect(screen.queryByText('Lesão em acompanhamento')).toBeNull();
+      });
+    });
+  });
 });

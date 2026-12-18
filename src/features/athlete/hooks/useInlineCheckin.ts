@@ -29,6 +29,8 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
   // Valor bruto salvo e campos tocados na sessão: o envio só remapeia o que o atleta mexeu (CA23).
   const salvoBruto = useRef<CheckinProntidaoOutput | null>(checkinHoje);
   const tocados = useRef<Set<CheckinItemKey>>(new Set());
+  // Envio em andamento: o `flush()` espera por ele quando o timer já disparou.
+  const emVoo = useRef<Promise<void> | null>(null);
   // Espelho síncrono da seleção: o updater de `setSelecao` precisa ser puro (o StrictMode o executa
   // duas vezes), então a próxima seleção é calculada a partir daqui, fora do updater.
   const selecaoRef = useRef<SelecaoInline>(selecao);
@@ -49,7 +51,7 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const enviar = useCallback(async (proxima: SelecaoInline) => {
+  const enviarAgora = useCallback(async (proxima: SelecaoInline) => {
     const input = selecaoParaInput(proxima, salvoBruto.current, tocados.current);
     if (!input) return;
     const anterior = ultimoSalvo.current;
@@ -70,10 +72,16 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
     }
   }, [registrar, onSaved]);
 
+  const enviar = useCallback((proxima: SelecaoInline) => {
+    const p = enviarAgora(proxima).finally(() => { if (emVoo.current === p) emVoo.current = null; });
+    emVoo.current = p;
+    return p;
+  }, [enviarAgora]);
+
   const agendar = useCallback((proxima: SelecaoInline, imediato: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     if (imediato) { void enviar(proxima); return; }
-    timer.current = setTimeout(() => { void enviar(proxima); }, DEBOUNCE_MS);
+    timer.current = setTimeout(() => { timer.current = null; void enviar(proxima); }, DEBOUNCE_MS);
   }, [enviar]);
 
   /** Toque: cicla 1 → 2 → 3 → 1; item sem estado começa em 1. */
@@ -89,5 +97,20 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
     if (contarPendentes(proxima) === 0) agendar(proxima, primeiroCheckin);
   }, [agendar]);
 
-  return { selecao, pendentes: contarPendentes(selecao), salvo, salvando, error, selecionar };
+  /**
+   * Descarrega o envio agendado (ou em andamento) e resolve quando ele termina, com sucesso ou erro (o erro
+   * vai para `error`, não é lançado). Sem envio pendente, ou com o check-in incompleto (o hook só envia
+   * com os cinco itens), resolve na hora: quem chama navega direto. Serve às pontes de dor (CA41).
+   */
+  const flush = useCallback(async (): Promise<void> => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+      await enviar(selecaoRef.current);
+      return;
+    }
+    if (emVoo.current) await emVoo.current;
+  }, [enviar]);
+
+  return { selecao, pendentes: contarPendentes(selecao), salvo, salvando, error, selecionar, flush };
 }

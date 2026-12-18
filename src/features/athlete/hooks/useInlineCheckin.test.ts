@@ -76,6 +76,58 @@ describe('useInlineCheckin', () => {
     expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 8, humor: 8, doresMusculares: 0, nivelEnergia: 8, estresse: 0 });
   });
 
+  describe('flush (CA41)', () => {
+    it('antes dos 600 ms envia o check-in na hora e só então resolve', async () => {
+      let resolverPost: (v: CheckinProntidaoOutput) => void = () => {};
+      const registrar = vi.fn().mockReturnValue(new Promise<CheckinProntidaoOutput>((r) => { resolverPost = r; }));
+      const { result } = setup(EXISTENTE, registrar);
+
+      act(() => result.current.selecionar('doresMusculares')); // 3 → 1 (fortes)
+      expect(registrar).not.toHaveBeenCalled();
+
+      let terminou = false;
+      let promessa: Promise<void> = Promise.resolve();
+      act(() => { promessa = result.current.flush().then(() => { terminou = true; }); });
+      expect(registrar).toHaveBeenCalledTimes(1);
+      expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 8, humor: 8, doresMusculares: 8, nivelEnergia: 8, estresse: 0 });
+      expect(terminou).toBe(false);
+
+      await act(async () => { resolverPost(EXISTENTE); await promessa; });
+      expect(terminou).toBe(true);
+      // o timer descarregado não dispara de novo
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(registrar).toHaveBeenCalledTimes(1);
+    });
+
+    it('com o envio falhando resolve mesmo assim, e o erro fica no hook', async () => {
+      const registrar = vi.fn().mockRejectedValue(new Error('500'));
+      const { result } = setup(EXISTENTE, registrar);
+
+      act(() => result.current.selecionar('doresMusculares'));
+      await act(async () => { await expect(result.current.flush()).resolves.toBeUndefined(); });
+
+      expect(registrar).toHaveBeenCalledTimes(1);
+      expect(result.current.error).toBeInstanceOf(Error);
+    });
+
+    it('com o check-in incompleto resolve na hora, sem envio', async () => {
+      const { result, registrar } = setup(null);
+
+      act(() => result.current.selecionar('doresMusculares'));
+      await act(async () => { await result.current.flush(); });
+
+      expect(registrar).not.toHaveBeenCalled();
+    });
+
+    it('sem nada pendente resolve na hora, sem envio', async () => {
+      const { result, registrar } = setup(EXISTENTE);
+
+      await act(async () => { await result.current.flush(); });
+
+      expect(registrar).not.toHaveBeenCalled();
+    });
+  });
+
   it('falha no POST reverte o item ao último salvo e expõe o erro', async () => {
     const registrar = vi.fn().mockRejectedValue(new Error('500'));
     const { result } = setup(EXISTENTE, registrar);
