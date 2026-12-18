@@ -26,6 +26,9 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
   const [error, setError] = useState<Error | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimoSalvo = useRef<SelecaoInline>(selecao);
+  // Valor bruto salvo e campos tocados na sessão: o envio só remapeia o que o atleta mexeu (CA23).
+  const salvoBruto = useRef<CheckinProntidaoOutput | null>(checkinHoje);
+  const tocados = useRef<Set<CheckinItemKey>>(new Set());
   // Espelho síncrono da seleção: o updater de `setSelecao` precisa ser puro (o StrictMode o executa
   // duas vezes), então a próxima seleção é calculada a partir daqui, fora do updater.
   const selecaoRef = useRef<SelecaoInline>(selecao);
@@ -42,10 +45,12 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
     }
   }, [checkinHoje]);
 
+  useEffect(() => { salvoBruto.current = checkinHoje; }, [checkinHoje]);
+
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const enviar = useCallback(async (proxima: SelecaoInline) => {
-    const input = selecaoParaInput(proxima);
+    const input = selecaoParaInput(proxima, salvoBruto.current, tocados.current);
     if (!input) return;
     const anterior = ultimoSalvo.current;
     setSalvando(true);
@@ -75,6 +80,7 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
   const selecionar = useCallback((key: CheckinItemKey) => {
     const atual = selecaoRef.current[key];
     const nivel = (atual === null ? 1 : atual === 3 ? 1 : atual + 1) as NivelInline;
+    tocados.current.add(key);
     const proxima: SelecaoInline = { ...selecaoRef.current, [key]: nivel };
     selecaoRef.current = proxima;
     setSelecao(proxima);

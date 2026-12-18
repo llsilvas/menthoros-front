@@ -398,7 +398,10 @@ describe('AthleteHomePage', () => {
 
       await userEvent.click(screen.getByRole('button', { name: /humor/i })); // 3 → 1
       await waitFor(() => expect(registrar).toHaveBeenCalledTimes(1));
-      expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 9, humor: 3, doresMusculares: 0, nivelEnergia: 9, estresse: 0 });
+      // só o humor foi tocado: o resto volta com o valor salvo e o observacoes não se perde (CA23)
+      expect(registrar).toHaveBeenCalledWith({
+        qualidadeSono: 9, humor: 3, doresMusculares: 1, nivelEnergia: 8, estresse: 2, observacoes: 'Dormi bem',
+      });
 
       // O modal continua como caminho de precisão, pré-preenchido.
       await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));

@@ -49,7 +49,31 @@ describe('useInlineCheckin', () => {
     expect(registrar).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(600); });
     expect(registrar).toHaveBeenCalledTimes(1);
-    expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 9, humor: 6, doresMusculares: 0, nivelEnergia: 9, estresse: 0 });
+    // só o humor foi tocado: os outros quatro vão com o valor salvo, não remapeado para 3 níveis
+    expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 8, humor: 6, doresMusculares: 0, nivelEnergia: 8, estresse: 0 });
+  });
+
+  it('editar o sono mantém doresMusculares = 5 salvo (não vira 4) e devolve o observacoes salvo (CA23)', async () => {
+    const salvo = { ...EXISTENTE, doresMusculares: 5, observacoes: 'joelho incomoda na descida' } as CheckinProntidaoOutput;
+    const { result, registrar } = setup(salvo);
+
+    act(() => result.current.selecionar('qualidadeSono')); // 3 → 1
+    await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+
+    expect(registrar).toHaveBeenCalledWith({
+      qualidadeSono: 3, humor: 8, doresMusculares: 5, nivelEnergia: 8, estresse: 0,
+      observacoes: 'joelho incomoda na descida',
+    });
+  });
+
+  it('editar a própria dor envia o nível escolhido, não o valor salvo (CA23)', async () => {
+    const salvo = { ...EXISTENTE, doresMusculares: 5 } as CheckinProntidaoOutput;
+    const { result, registrar } = setup(salvo);
+
+    act(() => result.current.selecionar('doresMusculares')); // 2 → 3 (nenhuma)
+    await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+
+    expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 8, humor: 8, doresMusculares: 0, nivelEnergia: 8, estresse: 0 });
   });
 
   it('falha no POST reverte o item ao último salvo e expõe o erro', async () => {
