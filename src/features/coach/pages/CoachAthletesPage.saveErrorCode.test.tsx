@@ -17,6 +17,7 @@ vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
   useOutletContext: () => ({ reviewFetchPendentes: async () => undefined }),
 }));
+// Arquivo separado do saveError.test: este mock vale para o módulo inteiro e lá a função roda sem espião.
 vi.mock('../../../components/features/atleta/describeAthleteSaveError', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../components/features/atleta/describeAthleteSaveError')>();
   return { ...actual, describeAthleteSaveError: vi.fn(actual.describeAthleteSaveError) };
