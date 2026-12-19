@@ -100,6 +100,7 @@ test('atleta pede liberação, o pedido chega ao Inbox e o coach libera no card'
   await page.goto('/#/coach/inbox')
   await page.getByRole('button', { name: /marina teste/i }).first().click()
   await expect(page.getByRole('button', { name: /manter restrição/i })).toBeVisible()
+  await expect(page.getByText('Modo seguro', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: /^Liberar$/ }).click()
 

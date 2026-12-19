@@ -52,6 +52,7 @@ export default function AthleteInjuryReportPage() {
         <>
           <TextField
             label="O que você está sentindo?"
+            placeholder="Onde dói, desde quando e em que momento aparece."
             helperText={`${obrigatoria ? 'Obrigatório' : 'Opcional'} · até ${LIMITE} caracteres`}
             multiline minRows={4} fullWidth
             value={descricao}

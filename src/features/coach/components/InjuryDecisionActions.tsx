@@ -43,7 +43,7 @@ export function InjuryDecisionActions({ atletaId, motivos, onDecidido }: InjuryD
       {temReporte && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
           <Typography variant="caption" sx={{ color: surface[400] }}>
-            O atleta reportou dor ou lesão. Dar ciência tira o aviso da fila.
+            O aviso já vale: os próximos treinos gerados saem em modo seguro. A semana atual não foi alterada; quem mexe nela é você. Ciente tira o atleta da fila, e a lesão continua ativa.
           </Typography>
           <Box>
             <Button variant="contained" size="small" disabled={ocupado} onClick={() => agir(darCiencia)} sx={{ minHeight: 40 }}>
@@ -56,11 +56,13 @@ export function InjuryDecisionActions({ atletaId, motivos, onDecidido }: InjuryD
       {temPedido && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
           <Typography variant="caption" sx={{ color: surface[400] }}>
-            O atleta pediu liberação da lesão. Sua decisão é registrada; a observação é opcional.
+            O pedido não mudou o plano: ele segue em modo seguro até você decidir. Se liberar, os próximos treinos gerados saem do modo seguro.
           </Typography>
           <TextField
             size="small" multiline minRows={2} fullWidth
             label="Observação (opcional)"
+            placeholder="Ex.: retorno gradual, sem tiros nas duas primeiras semanas"
+            helperText="Vale para os dois caminhos e fica gravada no registro da lesão."
             value={observacao}
             onChange={(e) => setObservacao(e.target.value.slice(0, 500))}
             disabled={ocupado}

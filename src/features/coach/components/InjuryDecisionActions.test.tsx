@@ -25,6 +25,14 @@ describe('InjuryDecisionActions', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('diz o efeito de cada decisão antes do clique', () => {
+    render(<InjuryDecisionActions atletaId="a1" motivos={['INATIVIDADE', 'LESAO_REPORTADA', 'LIBERACAO_SOLICITADA']} onDecidido={onDecidido} />);
+
+    expect(screen.getByText(/a semana atual não foi alterada.*a lesão continua ativa/i)).toBeInTheDocument();
+    expect(screen.getByText(/segue em modo seguro até você decidir.*saem do modo seguro/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/observação/i)).toHaveAccessibleDescription(/vale para os dois caminhos/i);
+  });
+
   it('Ciente chama a ciência e avisa o Inbox (CA44)', async () => {
     render(<InjuryDecisionActions atletaId="a1" motivos={['INATIVIDADE', 'LESAO_REPORTADA']} onDecidido={onDecidido} />);
 

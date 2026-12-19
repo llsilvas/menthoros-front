@@ -837,6 +837,14 @@ function CoachInboxPage() {
                           border: `1px solid ${selectedPalette.border}`,
                         }}
                       />
+                      {selectedAttentionItem?.motivos?.some((m) => m === 'LESAO_REPORTADA' || m === 'LIBERACAO_SOLICITADA') ? (
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          label="Modo seguro"
+                          sx={{ fontSize: '0.6875rem', fontWeight: 700, color: semantic.warning[500], borderColor: semantic.warning[500] }}
+                        />
+                      ) : null}
                     </Box>
                     {selected.nivelExperiencia ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mt: 0.15 }}>
