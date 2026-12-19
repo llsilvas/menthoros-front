@@ -4,6 +4,7 @@ import Grid from '@mui/material/Grid';
 import { surface } from '../../../theme/tokens';
 import { CoachDialog } from '../../../shared/components/CoachDialog';
 import { GHOST_BTN_SX, PRIMARY_BTN_SX } from '../../../shared/components/actionButtonSx';
+import { describeAthleteSaveError } from './describeAthleteSaveError';
 
 import { DIA_SEMANA_LABELS, NIVEL_EXPERIENCIA_LABELS } from "../../../types/Atleta";
 import type { Atleta, CreateAtleta, UpdateAtleta, AtletaDialogProps, diaSemana, Sexo, nivelExperiencia } from "../../../types/Atleta";
@@ -151,7 +152,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
             await onSave(toPayload(formData, atleta?.id));
             onClose();
         } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : 'Erro ao salvar atleta');
+            setSubmitError(describeAthleteSaveError(error).message);
         } finally {
             setLoading(false);
         }

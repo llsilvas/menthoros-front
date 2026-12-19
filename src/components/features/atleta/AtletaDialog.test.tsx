@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AtletaDialog from './AtletaDialog';
 import type { Atleta } from '../../../types/Atleta';
+import { CONFLICT_MESSAGE, buildApiError } from '../../../test/apiError';
 
 function atletaCadastrado(extra: Partial<Atleta> = {}): Atleta {
   return {
@@ -255,6 +256,76 @@ describe('AtletaDialog', () => {
 
       rerender(<AtletaDialog open onClose={vi.fn()} onSave={vi.fn()} atleta={atletaCadastrado()} />);
       expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeInTheDocument();
+    });
+  });
+
+  describe('recusa ao salvar', () => {
+    const DEFAULT_MESSAGE = 'Não foi possível salvar o atleta. Tente novamente.';
+    const FIELDS = { pesoKg: 'Peso máximo é 300kg', alturaCm: 'Altura mínima é 100cm' };
+    const FIELDS_MESSAGE = 'Revise os dados informados: Peso máximo é 300kg; Altura mínima é 100cm';
+
+    const RECUSAS = [
+      { caso: '409 com message', erro: buildApiError(409, { message: CONFLICT_MESSAGE }, 'Atleta já existe'), esperado: CONFLICT_MESSAGE },
+      { caso: '400 com fields', erro: buildApiError(400, { status: 400, fields: FIELDS }, 'Dados inválidos'), esperado: FIELDS_MESSAGE },
+      { caso: '500 com message', erro: buildApiError(500, { message: 'Erro interno do servidor' }), esperado: DEFAULT_MESSAGE },
+    ];
+
+    it.each(RECUSAS)('edição, $caso: mantém aberto com os valores e mostra a mensagem', async ({ erro, esperado }) => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={onClose} onSave={vi.fn().mockRejectedValue(erro)} atleta={atletaCadastrado()} />);
+
+      await user.clear(screen.getByLabelText('Objetivo *'));
+      await user.type(screen.getByLabelText('Objetivo *'), 'Meia maratona');
+      await user.click(salvar());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(esperado);
+      expect(screen.getByLabelText('Objetivo *')).toHaveValue('Meia maratona');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each(RECUSAS)('criação, $caso: mantém aberto com os valores e mostra a mensagem', async ({ erro, esperado }) => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={onClose} onSave={vi.fn().mockRejectedValue(erro)} />);
+
+      await preencherCadastroCompleto(user);
+      await user.click(salvar());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(esperado);
+      expect(screen.getByLabelText('Nome *')).toHaveValue('Ana Silva');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('digitar apaga a mensagem; corrigir e salvar fecha', async () => {
+      const onClose = vi.fn();
+      const onSave = vi.fn().mockRejectedValueOnce(RECUSAS[0].erro).mockResolvedValueOnce(undefined);
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={onClose} onSave={onSave} atleta={atletaCadastrado()} />);
+
+      await user.click(salvar());
+      expect(await screen.findByRole('alert')).toHaveTextContent(CONFLICT_MESSAGE);
+
+      await user.type(screen.getByLabelText('Objetivo *'), ' sub 50');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      await user.click(salvar());
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ objetivo: 'Correr 10K sub 50' }));
+    });
+
+    it('cancelar depois da recusa fecha sem nova gravação', async () => {
+      const onClose = vi.fn();
+      const onSave = vi.fn().mockRejectedValue(RECUSAS[0].erro);
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={onClose} onSave={onSave} atleta={atletaCadastrado()} />);
+
+      await user.click(salvar());
+      expect(await screen.findByRole('alert')).toHaveTextContent(CONFLICT_MESSAGE);
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
 });
