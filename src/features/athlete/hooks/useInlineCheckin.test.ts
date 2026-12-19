@@ -139,6 +139,55 @@ describe('useInlineCheckin', () => {
     expect(result.current.salvo).toBe(true); // o que está na tela é o último estado salvo
   });
 
+  it('falha no primeiro check-in do dia mantém as cinco respostas, e o flush reenvia as mesmas', async () => {
+    const registrar = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue(EXISTENTE);
+    const { result } = setup(null, registrar);
+    for (const k of ['qualidadeSono', 'humor', 'doresMusculares', 'nivelEnergia', 'estresse'] as const) {
+      act(() => result.current.selecionar(k));
+    }
+    await act(async () => { await vi.runAllTimersAsync(); });
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(result.current.pendentes).toBe(0);
+    expect(result.current.salvo).toBe(false);
+
+    await act(async () => { await result.current.flush(); });
+
+    expect(registrar).toHaveBeenCalledTimes(2);
+    expect(registrar.mock.calls[1]).toEqual(registrar.mock.calls[0]);
+    expect(result.current.salvo).toBe(true);
+    expect(result.current.error).toBeNull();
+  });
+
+  describe('desmontagem', () => {
+    it('sair da Home antes dos 600 ms envia a edição pendente, uma vez só', async () => {
+      const { result, registrar, unmount } = setup(EXISTENTE);
+      act(() => result.current.selecionar('doresMusculares')); // 3 → 1 (fortes)
+      unmount();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(registrar).toHaveBeenCalledTimes(1);
+      expect(registrar).toHaveBeenCalledWith(expect.objectContaining({ doresMusculares: 8 }));
+    });
+
+    it('re-render com callbacks novos não antecipa o envio', () => {
+      const registrar = vi.fn().mockResolvedValue(EXISTENTE);
+      const { result, rerender } = renderHook(() => useInlineCheckin({ checkinHoje: EXISTENTE, registrar, onSaved: () => {} }));
+      act(() => result.current.selecionar('humor'));
+      rerender();
+      expect(registrar).not.toHaveBeenCalled();
+    });
+
+    it('sem edição pendente, ou com o check-in incompleto, não envia nada', async () => {
+      const completo = setup(EXISTENTE);
+      completo.unmount();
+      const incompleto = setup(null);
+      act(() => incompleto.result.current.selecionar('humor'));
+      incompleto.unmount();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(completo.registrar).not.toHaveBeenCalled();
+      expect(incompleto.registrar).not.toHaveBeenCalled();
+    });
+  });
+
   describe('edições não vazam entre envios', () => {
     const DOR_5 = { ...EXISTENTE, doresMusculares: 5 } as CheckinProntidaoOutput;
     const esperar600 = () => act(async () => { await vi.advanceTimersByTimeAsync(600); });

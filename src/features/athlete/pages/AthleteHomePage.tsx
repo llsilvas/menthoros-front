@@ -129,6 +129,25 @@ export default function AthleteHomePage() {
     }
   };
 
+  // O modal parte do check-in salvo: com um toque ainda não enviado, gravaria por cima o valor antigo.
+  const abrirModalDeCheckIn = async () => {
+    await inline.flush();
+    setCheckInOpen(true);
+  };
+
+  // Referência estável: o modal recarrega os campos quando `initialData` muda, e um objeto novo a cada render
+  // apagaria o que o atleta digitou.
+  const checkInInitialData = useMemo<QuickCheckInData | undefined>(() => (checkinHoje
+    ? {
+        qualidadeSono: checkinHoje.qualidadeSono,
+        humor: checkinHoje.humor,
+        doresMusculares: checkinHoje.doresMusculares,
+        nivelEnergia: checkinHoje.nivelEnergia,
+        estresse: checkinHoje.estresse,
+        observacoes: checkinHoje.observacoes,
+      }
+    : undefined), [checkinHoje]);
+
   useEffect(() => {
     fetchHome();
     fetchReadiness();
@@ -187,16 +206,6 @@ export default function AthleteHomePage() {
     !planoLoading && !planoError && semanaEncerrada && treinosPerdidos > 0 && !bannerDispensado;
   const faixa = home?.metricasChave?.statusForma;
   const formaLabel = faixa && FAIXA_APRESENTACAO[faixa] ? FAIXA_APRESENTACAO[faixa].label : null;
-  const checkInInitialData: QuickCheckInData | undefined = checkinHoje
-    ? {
-        qualidadeSono: checkinHoje.qualidadeSono,
-        humor: checkinHoje.humor,
-        doresMusculares: checkinHoje.doresMusculares,
-        nivelEnergia: checkinHoje.nivelEnergia,
-        estresse: checkinHoje.estresse,
-        observacoes: checkinHoje.observacoes,
-      }
-    : undefined;
   const mostrarInline = inlineAberto;
   const todayState = selectTodayState(home);
 
@@ -254,7 +263,8 @@ export default function AthleteHomePage() {
           salvando={inline.salvando}
           error={inline.error}
           onSelecionar={inline.selecionar}
-          onMaisDetalhes={() => setCheckInOpen(true)}
+          onMaisDetalhes={abrirModalDeCheckIn}
+          onTentarNovamente={() => { void inline.flush(); }}
           onAvisarDor={irParaReporteDeDor}
           topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} /> : undefined}
           rodape={home?.temLesao ? <InjuryReturnBlock onAvisarDor={irParaReporteDeDor} /> : undefined}

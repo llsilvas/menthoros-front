@@ -56,8 +56,6 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
     publicar();
   }, [checkinHoje, publicar]);
 
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
   const enviarAgora = useCallback(async () => {
     if (vazia(edicoes.current)) return;
     const tocados = new Set(Object.keys(edicoes.current) as CheckinItemKey[]);
@@ -75,7 +73,8 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
       await onSaved();
     } catch (e) {
       // Com edição nova já na fila, o próximo envio leva também a que falhou; sem ela, volta ao último salvo.
-      if (!vazia(edicoes.current)) edicoes.current = { ...enviando.current, ...edicoes.current };
+      // No primeiro check-in do dia não há salvo: as cinco respostas ficam, para o atleta reenviar.
+      if (base.current === null || !vazia(edicoes.current)) edicoes.current = { ...enviando.current, ...edicoes.current };
       enviando.current = {};
       publicar();
       setError(e instanceof Error ? e : new Error('Não foi possível salvar o check-in'));
@@ -91,6 +90,17 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
     emVoo.current = p;
     return p;
   }, [enviarAgora]);
+
+  // Sair da Home com envio agendado: envia em vez de descartar o toque. A ref evita que um `enviar` novo
+  // (muda a cada render da Home) dispare o cleanup antes da desmontagem.
+  const enviarRef = useRef(enviar);
+  useEffect(() => { enviarRef.current = enviar; }, [enviar]);
+  useEffect(() => () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    void enviarRef.current();
+  }, []);
 
   const agendar = useCallback((imediato: boolean) => {
     if (timer.current) clearTimeout(timer.current);
@@ -109,18 +119,14 @@ export function useInlineCheckin({ checkinHoje, registrar, onSaved }: UseInlineC
   }, [agendar, publicar, selecaoAtual]);
 
   /**
-   * Descarrega o envio agendado (ou em andamento) e resolve quando ele termina, com sucesso ou erro (o erro
-   * vai para `error`, não é lançado). Sem envio pendente, ou com o check-in incompleto (o hook só envia
-   * com os cinco itens), resolve na hora: quem chama navega direto. Serve às pontes de dor (CA41).
+   * Envia já o que está completo e não salvo (agendado, ou que falhou no primeiro check-in) e espera o envio em
+   * andamento. Resolve com sucesso ou erro (o erro vai para `error`, não é lançado); sem nada a enviar, ou com
+   * o check-in incompleto, resolve na hora. Serve às pontes de dor (CA41), ao modal e ao "Tentar novamente".
    */
-  const flush = useCallback(async (): Promise<void> => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-      timer.current = null;
-      await enviar();
-      return;
-    }
-    if (emVoo.current) await emVoo.current;
+  const flush = useCallback((): Promise<void> => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    return enviar();
   }, [enviar]);
 
   return { selecao, pendentes: contarPendentes(selecao), salvo, salvando, error, selecionar, flush };

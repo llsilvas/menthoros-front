@@ -426,6 +426,45 @@ describe('AthleteHomePage', () => {
       await waitFor(() => expect(screen.queryByText('Como você está hoje?')).toBeNull());
     });
 
+    it('"Mais detalhes" antes dos 600 ms salva o toque primeiro e só então abre o modal', async () => {
+      mockHome();
+      let resolverPost: (v: CheckinProntidaoOutput) => void = () => {};
+      const registrar = vi.fn().mockReturnValue(new Promise<CheckinProntidaoOutput>((r) => { resolverPost = r; }));
+      vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+      vi.mocked(useCheckinAtual).mockReturnValue({ checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined) });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+      await userEvent.click(screen.getByRole('button', { name: /dores/i })); // nenhuma → fortes
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      expect(registrar).toHaveBeenCalledWith(expect.objectContaining({ doresMusculares: 8 }));
+      expect(screen.queryByText('Como você está hoje?')).toBeNull();
+
+      resolverPost(CHECKIN_HOJE);
+
+      expect(await screen.findByText('Como você está hoje?')).toBeInTheDocument();
+      expect(registrar).toHaveBeenCalledTimes(1);
+    });
+
+    it('a Home renderizar de novo não apaga o que foi digitado no modal', async () => {
+      mockHome();
+      vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar: vi.fn().mockResolvedValue(CHECKIN_HOJE), loading: false, error: null });
+      let liberarRefetch: () => void = () => {};
+      vi.mocked(useCheckinAtual).mockReturnValue({
+        checkinHoje: CHECKIN_HOJE, loading: false, error: null,
+        fetchCheckinAtual: vi.fn().mockReturnValueOnce(Promise.resolve()).mockReturnValue(new Promise<void>((r) => { liberarRefetch = r; })),
+      });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      const obs = await screen.findByDisplayValue('Dormi bem');
+      await userEvent.clear(obs);
+      await userEvent.type(obs, 'joelho');
+      await userEvent.click(screen.getByRole('button', { name: /^registrar$/i })); // setFinalizandoCheckIn re-renderiza
+      await waitFor(() => expect(screen.getByRole('button', { name: /registr/i })).toBeDisabled());
+      expect(screen.getByDisplayValue('joelho')).toBeInTheDocument();
+      liberarRefetch();
+    });
+
     it('mantém o modal aberto com erro quando o check-in falha (não fecha silenciosamente)', async () => {
       mockHome();
       const registrar = vi.fn().mockRejectedValue(new Error('500'));
