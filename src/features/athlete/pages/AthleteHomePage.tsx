@@ -327,6 +327,7 @@ export default function AthleteHomePage() {
         initialData={checkInInitialData}
         submitting={registrando || finalizandoCheckIn}
         error={registrarError ? 'Não foi possível salvar seu check-in. Tente novamente.' : undefined}
+        onAvisarDor={irParaReporteDeDor}
       />
     </Box>
   );

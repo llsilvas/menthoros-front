@@ -637,6 +637,16 @@ describe('AthleteHomePage', () => {
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
     });
 
+    it('artboard 7: o modal 0–10 também leva ao reporte de dor', async () => {
+      mockHome();
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      const modal = await screen.findByRole('dialog');
+      await userEvent.click(within(modal).getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
     it('CA28: e também com o check-in feito', async () => {
       mockHome();
       vi.mocked(useCheckinAtual).mockReturnValue({
