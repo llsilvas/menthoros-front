@@ -139,4 +139,106 @@ describe('useInlineCheckin', () => {
     expect(result.current.salvo).toBe(true); // o que está na tela é o último estado salvo
   });
 
+  describe('edições não vazam entre envios', () => {
+    const DOR_5 = { ...EXISTENTE, doresMusculares: 5 } as CheckinProntidaoOutput;
+    const esperar600 = () => act(async () => { await vi.advanceTimersByTimeAsync(600); });
+
+    it('dor cujo envio falhou volta ao valor bruto salvo no envio seguinte (CA23)', async () => {
+      const registrar = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue(DOR_5);
+      const { result } = setup(DOR_5, registrar);
+
+      act(() => result.current.selecionar('doresMusculares'));
+      await esperar600();
+      act(() => result.current.selecionar('qualidadeSono'));
+      await esperar600();
+
+      expect(registrar).toHaveBeenLastCalledWith({ qualidadeSono: 3, humor: 8, doresMusculares: 5, nivelEnergia: 8, estresse: 0 });
+    });
+
+    it('dor salva pelo modal depois do inline não é sobrescrita e aparece na seleção', async () => {
+      const registrar = vi.fn().mockResolvedValue(DOR_5);
+      const onSaved = vi.fn();
+      const { result, rerender } = renderHook(
+        ({ checkinHoje }) => useInlineCheckin({ checkinHoje, registrar, onSaved }),
+        { initialProps: { checkinHoje: DOR_5 } },
+      );
+
+      act(() => result.current.selecionar('doresMusculares')); // 2 → 3 (nenhuma)
+      await esperar600();
+      rerender({ checkinHoje: { ...DOR_5, doresMusculares: 7 } });
+      expect(result.current.selecao.doresMusculares).toBe(2);
+      act(() => result.current.selecionar('qualidadeSono'));
+      await esperar600();
+
+      expect(registrar).toHaveBeenLastCalledWith({ qualidadeSono: 3, humor: 8, doresMusculares: 7, nivelEnergia: 8, estresse: 0 });
+    });
+
+    it('inline incompleto e check-in concluído pelo modal: as edições antigas não cobrem o que o modal salvou', async () => {
+      const registrar = vi.fn().mockResolvedValue(DOR_5);
+      const { result, rerender } = renderHook(
+        ({ checkinHoje }) => useInlineCheckin({ checkinHoje, registrar, onSaved: vi.fn() }),
+        { initialProps: { checkinHoje: null as CheckinProntidaoOutput | null } },
+      );
+
+      act(() => result.current.selecionar('doresMusculares')); // 1 de 5
+      rerender({ checkinHoje: DOR_5 });
+      expect(result.current.salvo).toBe(true);
+      act(() => result.current.selecionar('qualidadeSono'));
+      await esperar600();
+
+      expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 3, humor: 8, doresMusculares: 5, nivelEnergia: 8, estresse: 0 });
+    });
+
+    it('refetch que falha (checkinHoje volta a null) não perde o valor bruto', async () => {
+      const registrar = vi.fn().mockResolvedValue(DOR_5);
+      const { result, rerender } = renderHook(
+        ({ checkinHoje }) => useInlineCheckin({ checkinHoje, registrar, onSaved: vi.fn() }),
+        { initialProps: { checkinHoje: DOR_5 as CheckinProntidaoOutput | null } },
+      );
+
+      rerender({ checkinHoje: null });
+      act(() => result.current.selecionar('qualidadeSono'));
+      await esperar600();
+
+      expect(registrar).toHaveBeenLastCalledWith(expect.objectContaining({ doresMusculares: 5 }));
+    });
+
+    it('flush com envio em voo espera por ele antes de enviar a edição nova', async () => {
+      let resolverPost: (v: CheckinProntidaoOutput) => void = () => {};
+      const registrar = vi.fn()
+        .mockReturnValueOnce(new Promise<CheckinProntidaoOutput>((r) => { resolverPost = r; }))
+        .mockResolvedValue(EXISTENTE);
+      const { result } = setup(EXISTENTE, registrar);
+
+      act(() => result.current.selecionar('humor')); // 3 → 1
+      await esperar600();
+      act(() => result.current.selecionar('humor')); // 1 → 2
+      let promessa: Promise<void> = Promise.resolve();
+      act(() => { promessa = result.current.flush(); });
+      expect(registrar).toHaveBeenCalledTimes(1);
+
+      await act(async () => { resolverPost(EXISTENTE); await promessa; });
+      expect(registrar).toHaveBeenCalledTimes(2);
+      expect(registrar).toHaveBeenLastCalledWith(expect.objectContaining({ humor: 6 }));
+      expect(result.current.salvo).toBe(true);
+    });
+
+    it('envio que falha com edição nova na fila: a fila reenvia as duas', async () => {
+      let rejeitarPost: (e: Error) => void = () => {};
+      const registrar = vi.fn()
+        .mockReturnValueOnce(new Promise<CheckinProntidaoOutput>((_, r) => { rejeitarPost = r; }))
+        .mockResolvedValue(EXISTENTE);
+      const { result } = setup(EXISTENTE, registrar);
+
+      act(() => result.current.selecionar('doresMusculares')); // 3 → 1 (fortes)
+      await esperar600();
+      act(() => result.current.selecionar('humor')); // 3 → 1
+      await act(async () => { rejeitarPost(new Error('500')); });
+      await esperar600();
+
+      expect(registrar).toHaveBeenCalledTimes(2);
+      expect(registrar).toHaveBeenLastCalledWith({ qualidadeSono: 8, humor: 3, doresMusculares: 8, nivelEnergia: 8, estresse: 0 });
+      expect(result.current.error).toBeNull();
+    });
+  });
 });
