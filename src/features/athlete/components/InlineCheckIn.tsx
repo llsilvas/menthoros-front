@@ -27,6 +27,8 @@ export interface InlineCheckInProps {
   onAvisarDor?: () => void;
   /** Bloco acima da grade ("Lesão em acompanhamento"), só com lesão ativa. */
   topo?: ReactNode;
+  /** Bloco no fim do card (pedido de volta e dor nova), só com lesão ativa. */
+  rodape?: ReactNode;
 }
 
 const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
@@ -37,7 +39,7 @@ const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
 const COR_NIVEL: Record<NivelInline, string> = { 3: semantic.success[500], 2: semantic.warning[500], 1: semantic.danger[500] };
 
 /** Check-in de prontidão em cinco toques, sem modal (design D2). Cada alvo cicla ruim → médio → bom. */
-export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes, onAvisarDor, topo }: InlineCheckInProps) {
+export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes, onAvisarDor, topo, rodape }: InlineCheckInProps) {
   const total = CHECKIN_ITENS.length;
   const feitos = total - pendentes;
 
@@ -100,6 +102,8 @@ export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSe
         </Typography>
         <Button size="small" onClick={onMaisDetalhes} sx={{ minHeight: 44 }}>Mais detalhes</Button>
       </Box>
+
+      {rodape}
     </Box>
   );
 }

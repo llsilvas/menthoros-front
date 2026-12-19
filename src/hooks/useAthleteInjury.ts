@@ -1,13 +1,6 @@
 import { useCallback, useState } from 'react';
 import { InjuryClearanceService } from '../api/services/InjuryClearanceService';
-import type { ClearanceSignal, InjuryConflictCode } from '../types/InjuryClearance';
-
-/** Código do `409` do backend (`ApiError.body.code`), ou `null` quando o erro não é um conflito conhecido. */
-export function conflictCode(e: unknown): InjuryConflictCode | null {
-    const status = (e as { status?: number } | null)?.status;
-    const code = (e as { body?: { code?: string } } | null)?.body?.code;
-    return status === 409 && code ? (code as InjuryConflictCode) : null;
-}
+import type { ClearanceSignal } from '../types/InjuryClearance';
 
 /** Ações do atleta sobre a própria lesão: reportar e pedir liberação (`add-injury-clearance-flow`). */
 export function useAthleteInjury() {

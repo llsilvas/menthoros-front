@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { InjuryClearanceService } from '../../../api/services/InjuryClearanceService';
-import { conflictCode } from '../../../hooks/useAthleteInjury';
+import { conflictCode } from '../../../utils/injuryConflict';
 import type { InjuryConflictCode } from '../../../types/InjuryClearance';
 
 export type InjuryAction = 'ciente' | 'manter' | 'liberar';

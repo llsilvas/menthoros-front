@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { format } from 'date-fns';
@@ -15,7 +15,7 @@ import type { QuickCheckInData } from '../components/QuickCheckInModal';
 import { InlineCheckIn } from '../components/InlineCheckIn';
 import { CheckInStatusRow } from '../components/CheckInStatusRow';
 import { PainEntryRow } from '../components/PainEntryRow';
-import { InjuryActiveBlock } from '../components/InjuryActiveBlock';
+import { InjuryActiveBlock, InjuryReturnBlock } from '../components/InjuryActiveBlock';
 import { KudosCard } from '../components/KudosCard';
 import { WeekOverviewCard } from '../components/WeekOverviewCard';
 import { WeekClosedBanner } from '../components/WeekClosedBanner';
@@ -117,7 +117,11 @@ export default function AthleteHomePage() {
 
   // Toda entrada do sinal de dor descarrega o check-in agendado antes de navegar (CA41): o reporte pesa mais
   // que o check-in, então navega com sucesso ou erro do envio.
+  const indoParaReporte = useRef(false);
   const irParaReporteDeDor = async () => {
+    // O flush pode demorar: um segundo toque empilharia outra navegação.
+    if (indoParaReporte.current) return;
+    indoParaReporte.current = true;
     try {
       await inline.flush();
     } finally {
@@ -252,7 +256,8 @@ export default function AthleteHomePage() {
           onSelecionar={inline.selecionar}
           onMaisDetalhes={() => setCheckInOpen(true)}
           onAvisarDor={irParaReporteDeDor}
-          topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} onAvisarDor={irParaReporteDeDor} /> : undefined}
+          topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} /> : undefined}
+          rodape={home?.temLesao ? <InjuryReturnBlock onAvisarDor={irParaReporteDeDor} /> : undefined}
         />
       ) : (
         <CheckInStatusRow

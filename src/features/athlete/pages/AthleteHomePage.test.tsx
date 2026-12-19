@@ -695,6 +695,23 @@ describe('AthleteHomePage', () => {
         expect(registrar.mock.invocationCallOrder[0]).toBeLessThan(navigateMock.mock.invocationCallOrder[0]);
       });
 
+      it('CA41: dois toques com o envio em andamento navegam uma vez só', async () => {
+        let resolverPost: (v: unknown) => void = () => {};
+        comCheckinFeito(vi.fn().mockReturnValue(new Promise((r) => { resolverPost = r; })));
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+        const ponte = screen.getByRole('button', { name: /senti dor ou lesão nova →/i });
+        await userEvent.click(ponte);
+        await userEvent.click(ponte);
+        expect(navigateMock).not.toHaveBeenCalled();
+
+        resolverPost(CHECKIN_HOJE);
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        await new Promise((r) => setTimeout(r, 0));
+        expect(navigateMock).toHaveBeenCalledTimes(1);
+      });
+
       it('CA41: com o envio falhando, navega mesmo assim', async () => {
         const registrar = comCheckinFeito(vi.fn().mockRejectedValue(new Error('500')));
         await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
@@ -765,6 +782,10 @@ describe('AthleteHomePage', () => {
         expect(screen.getByText(/nada muda no seu plano até o treinador decidir/i)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /estou sem dor — avisar meu treinador/i })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /fui liberado pelo médico/i })).toBeInTheDocument();
+        // ordem do design: estado da lesão, os cinco sinais, e só então o pedido de volta
+        const textos = [screen.getByText('Lesão em acompanhamento'), screen.getByText('Como você acordou?'), screen.getByText('Acha que já pode voltar?')];
+        expect(textos[0].compareDocumentPosition(textos[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(textos[1].compareDocumentPosition(textos[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       });
 
       it('sem lesão ativa o bloco não existe', async () => {
