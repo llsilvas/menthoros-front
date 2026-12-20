@@ -819,12 +819,33 @@ describe('AthleteHomePage', () => {
         expect(screen.getByText('Lesão em acompanhamento')).toBeInTheDocument();
         expect(screen.getByText('dor no joelho direito')).toBeInTheDocument();
         expect(screen.getByText(/nada muda no seu plano até o treinador decidir/i)).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /estou sem dor — avisar meu treinador/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /fui liberado pelo médico/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Estou sem dor' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Médico liberou' })).toBeInTheDocument();
         // ordem do design: estado da lesão, os cinco sinais, e só então o pedido de volta
         const textos = [screen.getByText('Lesão em acompanhamento'), screen.getByText('Como você acordou?'), screen.getByText('Acha que já pode voltar?')];
         expect(textos[0].compareDocumentPosition(textos[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(textos[1].compareDocumentPosition(textos[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('com lesão ativa a entrada de dor aparece uma vez só, como última linha do card, e abre o reporte', async () => {
+        mockHome({ home: { hoje: HOJE_ISO, temLesao: true, descricaoLesao: 'dor no joelho direito' } });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        const entradas = screen.getAllByRole('button', { name: /senti dor ou lesão nova/i });
+        expect(entradas).toHaveLength(1);
+        expect(entradas[0]).toHaveAccessibleName('Senti dor ou lesão nova');
+        expect(entradas[0]).toHaveAccessibleDescription('Vale na hora: o treinador é avisado.');
+        await userEvent.click(entradas[0]);
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/athlete/lesao/nova'));
+      });
+
+      it('sem lesão ativa, com o card aberto, a entrada continua no card e sem texto de apoio', async () => {
+        mockHome();
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        const entradas = screen.getAllByRole('button', { name: /senti dor ou lesão nova/i });
+        expect(entradas).toHaveLength(1);
+        expect(entradas[0]).not.toHaveAccessibleDescription();
       });
 
       it('sem lesão ativa o bloco não existe', async () => {
