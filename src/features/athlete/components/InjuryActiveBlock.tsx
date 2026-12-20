@@ -9,13 +9,9 @@ export interface InjuryActiveBlockProps {
   descricao?: string;
 }
 
-export interface InjuryReturnBlockProps {
-  onAvisarDor: () => void;
-}
-
 const SINAIS: ReadonlyArray<{ tipo: ClearanceSignal; label: string; variant: 'contained' | 'outlined' }> = [
-  { tipo: 'SEM_DOR', label: 'Estou sem dor — avisar meu treinador', variant: 'contained' },
-  { tipo: 'LIBERADO_MEDICO', label: 'Fui liberado pelo médico', variant: 'outlined' },
+  { tipo: 'SEM_DOR', label: 'Estou sem dor', variant: 'contained' },
+  { tipo: 'LIBERADO_MEDICO', label: 'Médico liberou', variant: 'outlined' },
 ];
 
 /**
@@ -37,8 +33,11 @@ export function InjuryActiveBlock({ descricao }: InjuryActiveBlockProps) {
   );
 }
 
-/** Depois dos cinco sinais, só com lesão ativa: os dois pedidos de volta e o aviso de dor nova. */
-export function InjuryReturnBlock({ onAvisarDor }: InjuryReturnBlockProps) {
+/**
+ * Depois dos cinco sinais, só com lesão ativa: os dois pedidos de volta, lado a lado. O aviso de dor
+ * nova não fica mais aqui: é a última linha do card (`PainEntryRow`), para não aparecer duas vezes.
+ */
+export function InjuryReturnBlock() {
   const { enviando, error, pedirLiberacao } = useAthleteInjury();
   const [avisado, setAvisado] = useState(false);
   const jaPendente = conflictCode(error) === 'PEDIDO_JA_PENDENTE';
@@ -48,30 +47,21 @@ export function InjuryReturnBlock({ onAvisarDor }: InjuryReturnBlockProps) {
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Typography variant="subtitle2">Acha que já pode voltar?</Typography>
-        <Typography variant="caption" sx={{ color: surface[400] }}>
-          Avise seu treinador. Seu plano só muda depois que ele confirmar.
-        </Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Typography variant="subtitle2">Acha que já pode voltar?</Typography>
+      <Typography variant="caption" sx={{ color: surface[400] }}>
+        Avise seu treinador. Seu plano só muda depois que ele confirmar.
+      </Typography>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
         {SINAIS.map(({ tipo, label, variant }) => (
           <Button key={tipo} variant={variant} size="small" disabled={enviando || avisado} onClick={() => pedir(tipo)} sx={{ minHeight: 48 }}>
             {label}
           </Button>
         ))}
-        {avisado && <Alert severity="success" variant="outlined">Avisamos seu treinador. Ele vai decidir.</Alert>}
-        {jaPendente && <Alert severity="info" variant="outlined">Você já avisou seu treinador. Ele ainda vai decidir.</Alert>}
-        {error && !jaPendente && <Alert severity="warning" variant="outlined">Não foi possível avisar seu treinador. Tente de novo.</Alert>}
       </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        <Button variant="contained" onClick={onAvisarDor} sx={{ minHeight: 48, bgcolor: semantic.danger[500], '&:hover': { bgcolor: semantic.danger[700] } }}>
-          Senti dor ou lesão nova
-        </Button>
-        <Typography variant="caption" sx={{ color: surface[400] }}>
-          Vale na hora: o treinador é avisado e os próximos treinos saem em modo seguro.
-        </Typography>
-      </Box>
+      {avisado && <Alert severity="success" variant="outlined">Avisamos seu treinador. Ele vai decidir.</Alert>}
+      {jaPendente && <Alert severity="info" variant="outlined">Você já avisou seu treinador. Ele ainda vai decidir.</Alert>}
+      {error && !jaPendente && <Alert severity="warning" variant="outlined">Não foi possível avisar seu treinador. Tente de novo.</Alert>}
     </Box>
   );
 }

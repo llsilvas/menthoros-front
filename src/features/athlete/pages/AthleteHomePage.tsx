@@ -267,7 +267,15 @@ export default function AthleteHomePage() {
           onTentarNovamente={() => { void inline.flush(); }}
           onAvisarDor={irParaReporteDeDor}
           topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} /> : undefined}
-          rodape={home?.temLesao ? <InjuryReturnBlock onAvisarDor={irParaReporteDeDor} /> : undefined}
+          rodape={home?.temLesao ? <InjuryReturnBlock /> : undefined}
+          // Entrada fixa do sinal de dor: última linha do card, uma vez só (com ou sem lesão ativa).
+          linhaFinal={(
+            <PainEntryRow
+              variante="embutida"
+              onClick={irParaReporteDeDor}
+              apoio={home?.temLesao ? 'Vale na hora: o treinador é avisado.' : undefined}
+            />
+          )}
         />
       ) : (
         <CheckInStatusRow
@@ -275,13 +283,10 @@ export default function AthleteHomePage() {
           onFazer={() => setInlineAberto(true)}
           // Editar também abre o inline (três estados por item); o modal fica atrás de "Mais detalhes".
           onEditar={() => setInlineAberto(true)}
-          // Entrada fixa do sinal de dor: segunda linha do mesmo cartão (fix-athlete-home-pain-entry-row).
+          // Entrada fixa do sinal de dor: segunda linha do mesmo cartão.
           onAvisarDor={irParaReporteDeDor}
         />
       )}
-
-      {/* Com o card inline aberto não há linha de estado: a entrada fica logo abaixo, no próprio cartão. */}
-      {mostrarInline && <PainEntryRow onClick={irParaReporteDeDor} />}
 
       {todayState === 'FEITO_SEM_FEEDBACK' && home?.realizadoHoje && (
         <TodayFeedbackCard

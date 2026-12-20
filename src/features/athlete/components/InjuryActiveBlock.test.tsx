@@ -13,10 +13,10 @@ describe('InjuryReturnBlock', () => {
   });
 
   it.each([
-    ['Estou sem dor — avisar meu treinador', 'SEM_DOR'],
-    ['Fui liberado pelo médico', 'LIBERADO_MEDICO'],
+    ['Estou sem dor', 'SEM_DOR'],
+    ['Médico liberou', 'LIBERADO_MEDICO'],
   ])('"%s" pede a liberação com o sinal %s e confirma', async (rotulo, tipo) => {
-    render(<InjuryReturnBlock onAvisarDor={vi.fn()} />);
+    render(<InjuryReturnBlock />);
     await userEvent.click(screen.getByRole('button', { name: rotulo }));
 
     expect(InjuryClearanceService.pedirLiberacao).toHaveBeenCalledWith(tipo);
@@ -27,7 +27,7 @@ describe('InjuryReturnBlock', () => {
     vi.mocked(InjuryClearanceService.pedirLiberacao).mockRejectedValue(
       Object.assign(new Error('Conflito'), { status: 409, body: { code: 'PEDIDO_JA_PENDENTE' } }),
     );
-    render(<InjuryReturnBlock onAvisarDor={vi.fn()} />);
+    render(<InjuryReturnBlock />);
     await userEvent.click(screen.getByRole('button', { name: /estou sem dor/i }));
 
     expect(await screen.findByText(/você já avisou seu treinador/i)).toBeInTheDocument();
@@ -36,17 +36,16 @@ describe('InjuryReturnBlock', () => {
 
   it('outra falha mostra o erro e deixa tentar de novo', async () => {
     vi.mocked(InjuryClearanceService.pedirLiberacao).mockRejectedValue(new Error('500'));
-    render(<InjuryReturnBlock onAvisarDor={vi.fn()} />);
+    render(<InjuryReturnBlock />);
     await userEvent.click(screen.getByRole('button', { name: /estou sem dor/i }));
 
     expect(await screen.findByText(/não foi possível avisar seu treinador/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /estou sem dor/i })).toBeEnabled();
   });
 
-  it('o botão vermelho chama o reporte de dor', async () => {
-    const onAvisarDor = vi.fn();
-    render(<InjuryReturnBlock onAvisarDor={onAvisarDor} />);
-    await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
-    expect(onAvisarDor).toHaveBeenCalledTimes(1);
+  it('não tem botão de dor nova: a entrada é a última linha do card, fora deste bloco', () => {
+    render(<InjuryReturnBlock />);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /senti dor ou lesão nova/i })).toBeNull();
   });
 });

@@ -29,8 +29,10 @@ export interface InlineCheckInProps {
   onAvisarDor?: () => void;
   /** Bloco acima da grade ("Lesão em acompanhamento"), só com lesão ativa. */
   topo?: ReactNode;
-  /** Bloco no fim do card (pedido de volta e dor nova), só com lesão ativa. */
+  /** Bloco no fim do card (pedido de volta), só com lesão ativa. */
   rodape?: ReactNode;
+  /** Última linha do card, de borda a borda (a entrada "Senti dor ou lesão nova"). */
+  linhaFinal?: ReactNode;
 }
 
 const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
@@ -41,12 +43,12 @@ const ICONES: Record<CheckinItemKey, typeof SonoIcon> = {
 const COR_NIVEL: Record<NivelInline, string> = { 3: semantic.success[500], 2: semantic.warning[500], 1: semantic.danger[500] };
 
 /** Check-in de prontidão em cinco toques, sem modal (design D2). Cada alvo cicla ruim → médio → bom. */
-export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes, onTentarNovamente, onAvisarDor, topo, rodape }: InlineCheckInProps) {
+export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSelecionar, onMaisDetalhes, onTentarNovamente, onAvisarDor, topo, rodape, linhaFinal }: InlineCheckInProps) {
   const total = CHECKIN_ITENS.length;
   const feitos = total - pendentes;
 
   return (
-    <Box sx={{ bgcolor: elevation.card, border: `1px solid ${surface[700]}`, borderRadius: radius.lg, p: 2, display: 'flex', flexDirection: 'column', gap: 1.75 }}>
+    <Box sx={{ bgcolor: elevation.card, border: `1px solid ${surface[700]}`, borderRadius: radius.lg, p: 2, display: 'flex', flexDirection: 'column', gap: 1.75, overflow: 'hidden' }}>
       {topo}
 
       <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -114,6 +116,9 @@ export function InlineCheckIn({ selecao, pendentes, salvo, salvando, error, onSe
       </Box>
 
       {rodape}
+
+      {/* Anula o padding do card para o divisor da linha ir de borda a borda. */}
+      {linhaFinal && <Box sx={{ mx: -2, mb: -2 }}>{linhaFinal}</Box>}
     </Box>
   );
 }
