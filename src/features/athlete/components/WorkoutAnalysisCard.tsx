@@ -173,7 +173,7 @@ export function WorkoutAnalysisCard({ view, embedded = false }: WorkoutAnalysisC
                     </Box>
 
                     <Typography variant="caption" sx={{ color: surface[500], textWrap: 'pretty' }}>
-                        Resumo automático do treino que você registrou. Não substitui o feedback do seu coach.
+                        Resumo automático do treino que você registrou. Não substitui o feedback do seu treinador.
                     </Typography>
                 </>
             )}
