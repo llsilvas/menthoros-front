@@ -121,7 +121,7 @@ describe('WorkoutAnalysisCard', () => {
         expect(screen.getByText(/Analisando o seu treino/)).toBeInTheDocument();
         expect(screen.getByText('58 min')).toBeInTheDocument();
         expect(screen.queryByTestId('ai-highlight')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Não substitui o feedback do seu coach/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Não substitui o feedback do seu treinador/)).not.toBeInTheDocument();
     });
 
     it('done sem reconhecimento: o botão continua oferecendo os demais textos ao expandir', async () => {
