@@ -141,6 +141,48 @@ test.describe('Atleta — análise do treino no Plano', () => {
     await expect(chip).toContainText('Dentro do plano')
   })
 
+  // add-reopened-plan-derived-views, D3 (N7l): prescrição em revisão não chega ao atleta como comparação.
+  const EM_REVISAO = { executado: { duracaoMin: 58, distanciaKm: 11.2, rpe: 7 }, prescricaoEmRevisao: true }
+  const AVISO = 'Seu coach está ajustando este treino. A comparação com o plano volta quando ele aprovar.'
+
+  for (const status of ['PENDING', 'COMPLETED'] as const) {
+    test(`análise ${status} de treino em revisão: aviso e sem comparação nem veredito`, async ({ page }) => {
+      const corpo = status === 'COMPLETED'
+        ? { ...EM_REVISAO, status, analyzedAt: ANALISE_COMPLETA.analyzedAt, reconhecimento: ANALISE_COMPLETA.reconhecimento }
+        : { ...EM_REVISAO, status }
+      await page.route('**/api/v1/atletas/me/realizados/tr1/analise**', (route) => route.fulfill(json(corpo)))
+      await page.goto(PLAN_URL)
+
+      await page.locator('[data-testid="week-agenda-row"]', { hasText: 'Análise pronta' }).getByRole('button').click()
+      const dialog = page.getByRole('dialog')
+      const card = dialog.getByTestId('workout-analysis-card')
+      await expect(card.getByTestId('prescricao-em-revisao')).toHaveText(AVISO)
+      await expect(card).toContainText('58 min · 11,2 km · RPE 7/10')
+      await expect(card).not.toContainText('plano 61 min')
+      await expect(dialog.getByTestId('workout-verdict-chip')).toHaveCount(0)
+    })
+  }
+
+  test('depois da aprovação a comparação volta e o aviso some', async ({ page }) => {
+    let aprovado = false
+    await page.route('**/api/v1/atletas/me/realizados/tr1/analise**', (route) =>
+      route.fulfill(json(aprovado ? ANALISE_COMPLETA : { ...EM_REVISAO, status: 'COMPLETED', reconhecimento: ANALISE_COMPLETA.reconhecimento })))
+    await page.goto(PLAN_URL)
+    const abrir = () => page.locator('[data-testid="week-agenda-row"]', { hasText: 'Análise pronta' }).getByRole('button').click()
+
+    await abrir()
+    await expect(page.getByRole('dialog').getByTestId('prescricao-em-revisao')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    aprovado = true
+    await page.reload()
+    await abrir()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByTestId('prescricao-em-revisao')).toHaveCount(0)
+    await expect(dialog.getByTestId('workout-analysis-card')).toContainText('plano 61 min')
+    await expect(dialog.getByTestId('workout-verdict-chip')).toContainText('Dentro do plano')
+  })
+
   test('sem análise (204): drawer sem card e sem promessa', async ({ page }) => {
     await page.route('**/api/v1/atletas/me/realizados/tr1/analise**', (route) =>
       route.fulfill({ status: 204, body: '' }))

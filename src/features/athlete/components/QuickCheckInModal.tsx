@@ -15,6 +15,8 @@ import { primary, surface, content, semantic } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
 
 /** Mapeia 1:1 para `CheckinProntidaoInputDto` do backend — evita confundir nomes na tradução. */
+import { PainEntryRow } from './PainEntryRow';
+
 export interface QuickCheckInData {
   qualidadeSono: number; // 1–10
   humor: number; // 1–10
@@ -35,6 +37,8 @@ export interface QuickCheckInModalProps {
   error?: string;
   /** Desabilita o botão "Registrar" e mostra "Registrando..." enquanto a submissão está em voo. */
   submitting?: boolean;
+  /** Abre o reporte de dor/lesão. Sem ele a linha não aparece: a escala 0–10 não pode esconder o sinal. */
+  onAvisarDor?: () => void;
 }
 
 const DEFAULT_DATA: QuickCheckInData = {
@@ -86,7 +90,7 @@ function RatingSlider({ label, value, min, max, onChange }: RatingSliderProps) {
 }
 
 export function QuickCheckInModal({
-  open, onClose, onSubmit, initialData, error, submitting,
+  open, onClose, onSubmit, initialData, error, submitting, onAvisarDor,
 }: QuickCheckInModalProps) {
   const [data, setData] = useState<QuickCheckInData>(initialData ?? DEFAULT_DATA);
 
@@ -198,12 +202,18 @@ export function QuickCheckInModal({
         </Box>
       </DialogContent>
 
+      {onAvisarDor && (
+        <Box sx={{ px: 3, pt: 2, borderTop: `1px solid ${content.divider}` }}>
+          <PainEntryRow onClick={onAvisarDor} />
+        </Box>
+      )}
+
       <DialogActions
         sx={{
           px: 3,
           py: 2,
           gap: 1,
-          borderTop: `1px solid ${content.divider}`,
+          borderTop: onAvisarDor ? undefined : `1px solid ${content.divider}`,
         }}
       >
         <Button

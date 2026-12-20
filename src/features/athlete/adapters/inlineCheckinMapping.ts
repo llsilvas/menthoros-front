@@ -47,11 +47,27 @@ export const SELECAO_VAZIA: SelecaoInline = {
   qualidadeSono: null, humor: null, doresMusculares: null, nivelEnergia: null, estresse: null,
 };
 
-/** `null` enquanto faltar item: os cinco campos são `@NotNull` no backend — nunca inventar valor. */
-export function selecaoParaInput(selecao: SelecaoInline): CheckinProntidaoInput | null {
+/** O que já está salvo em `checkinHoje`, para o envio não apagar o que o atleta não tocou. */
+export type CheckinSalvo = Pick<CheckinProntidaoOutput, CheckinItemKey | 'observacoes'>;
+
+/**
+ * `null` enquanto faltar item: os cinco campos são `@NotNull` no backend — nunca inventar valor.
+ * Com `salvo`, o campo que o atleta não tocou na sessão (`tocados`) vai com o valor bruto salvo, não
+ * remapeado para três níveis (um 5 de dor viraria 4); o campo tocado vai remapeado. O `observacoes`
+ * salvo volta no envio: sem ele o backend grava `null`.
+ */
+export function selecaoParaInput(
+  selecao: SelecaoInline,
+  salvo?: CheckinSalvo | null,
+  tocados?: ReadonlySet<CheckinItemKey>,
+): CheckinProntidaoInput | null {
   const entradas = CHECKIN_ITENS.map((i) => [i.key, selecao[i.key]] as const);
   if (entradas.some(([, n]) => n === null)) return null;
-  return Object.fromEntries(entradas.map(([k, n]) => [k, nivelParaValor(k, n as NivelInline)])) as unknown as CheckinProntidaoInput;
+  const input = Object.fromEntries(entradas.map(([k, n]) => [
+    k, salvo && !tocados?.has(k) ? salvo[k] : nivelParaValor(k, n as NivelInline),
+  ])) as unknown as CheckinProntidaoInput;
+  if (salvo?.observacoes) input.observacoes = salvo.observacoes;
+  return input;
 }
 
 export function selecaoDeCheckin(c: Pick<CheckinProntidaoOutput, CheckinItemKey>): SelecaoInline {

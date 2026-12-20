@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createHashRouter, RouterProvider } from 'react-router';
+import { createHashRouter, createMemoryRouter, RouterProvider } from 'react-router';
 import { useTheme } from '@mui/material/styles';
 import AthleteLayout from './AthleteLayout';
 import { AuthContext, type AuthContextData } from '../../../context/auth/authContext';
@@ -35,6 +35,22 @@ describe('AthleteLayout', () => {
     const familia = screen.getByTestId('familia').textContent ?? '';
     expect(familia).toMatch(/Inter/);
     expect(familia).not.toMatch(/Syne/);
+  });
+
+  it('no reporte de dor (/athlete/lesao/nova) a aba Hoje fica ativa', () => {
+    const ctx: AuthContextData = {
+      isAuthenticated: true, carregando: false,
+      login: vi.fn().mockResolvedValue(undefined), logout: vi.fn().mockResolvedValue(undefined),
+    };
+    const router = createMemoryRouter(
+      [{ path: '/athlete/lesao/nova', element: <AthleteLayout />, children: [{ index: true, element: <span>reporte</span> }] }],
+      { initialEntries: ['/athlete/lesao/nova'] },
+    );
+    render(<AuthContext.Provider value={ctx}><RouterProvider router={router} /></AuthContext.Provider>);
+
+    const nav = screen.getByRole('navigation', { name: /navegação do atleta/i });
+    const ativo = within(nav).getAllByRole('button').find((b) => b.getAttribute('aria-current') === 'page');
+    expect(ativo).toHaveTextContent(/hoje/i);
   });
 
   it('continua renderizando a barra de navegação', () => {

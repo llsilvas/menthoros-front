@@ -20,3 +20,4 @@ export { CoachRevisaoSemanalService } from './services/CoachRevisaoSemanalServic
 export { CheckinService } from './services/CheckinService'; // curado à mão — não remover ao regenerar
 export { KudosService } from './services/KudosService'; // curado à mão — não remover ao regenerar
 export { CoachSemanaService } from './services/CoachSemanaService'; // curado à mão — não remover ao regenerar
+export { InjuryClearanceService } from './services/InjuryClearanceService'; // curado à mão — não remover ao regenerar

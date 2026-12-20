@@ -9,6 +9,7 @@ function diaConcluido(analiseDisponivel: boolean): AgendaDay {
         date: new Date(2026, 7, 25),
         iso: '2026-08-25',
         descansoPrescrito: false,
+        emRevisao: false,
         isToday: false,
         status: 'concluido',
         workout: {
@@ -55,6 +56,7 @@ function diaProva(over: { distanceKm?: number; duracaoMinRaw?: string } = {}): A
         date: new Date(2026, 7, 25),
         iso: '2026-08-25',
         descansoPrescrito: false,
+        emRevisao: false,
         isToday: false,
         status: 'pendente',
         workout: {
@@ -99,3 +101,30 @@ describe('WeekAgendaRow — dia da prova', () => {
         expect(screen.getByTestId('week-agenda-row')).not.toHaveAttribute('data-prova');
     });
 });
+
+describe('WeekAgendaRow — dia em ajuste com outro treino visível (D1-sel)', () => {
+    it('mostra o selo de ajuste mesmo havendo outro treino no dia, sem esconder o treino', () => {
+        const d = diaConcluido(false);
+        d.emRevisao = true;
+        renderRow(d);
+
+        expect(screen.getByTestId('dia-em-ajuste')).toHaveTextContent('Outro treino deste dia está em ajuste');
+        expect(screen.getByText('Tempo')).toBeInTheDocument();
+        expect(screen.getByTestId('week-agenda-row')).toHaveAttribute('data-in-review', 'true');
+    });
+
+    it('o selo entra no nome acessível do botão da linha', () => {
+        const d = diaConcluido(false);
+        d.emRevisao = true;
+        renderRow(d);
+
+        expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/em ajuste$/);
+    });
+
+    it('sem revisão não há selo', () => {
+        renderRow(diaConcluido(false));
+
+        expect(screen.queryByTestId('dia-em-ajuste')).toBeNull();
+    });
+});
+

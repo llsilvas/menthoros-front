@@ -13,9 +13,12 @@ export default function AthleteLayout() {
   const navigate = useNavigate();
 
   // As telas de prova não têm item próprio no menu: a entrada é a faixa do Plano, que fica ativo.
+  // O reporte de dor sai da Home e volta para ela: Hoje fica ativo.
   const activeRoute = location.pathname.startsWith(ROUTES.ATHLETE_RACES)
     ? ROUTES.ATHLETE_PLAN
-    : (location.pathname as AthleteRoute);
+    : location.pathname === ROUTES.ATHLETE_INJURY_NEW
+      ? ROUTES.ATHLETE_HOME
+      : (location.pathname as AthleteRoute);
 
   function handleNavigate(route: AthleteRoute) {
     navigate(route);

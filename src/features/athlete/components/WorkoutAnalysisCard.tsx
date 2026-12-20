@@ -81,6 +81,17 @@ export function WorkoutAnalysisCard({ view, embedded = false }: WorkoutAnalysisC
                 </Box>
             )}
 
+            {view.prescricaoEmRevisao && (
+                <Typography
+                    data-testid="prescricao-em-revisao"
+                    role="status"
+                    variant="caption"
+                    sx={{ color: surface[300], textWrap: 'pretty' }}
+                >
+                    Seu coach está ajustando este treino. A comparação com o plano volta quando ele aprovar.
+                </Typography>
+            )}
+
             {pendente ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} role="status">
                     <Typography sx={{ fontSize: '0.8125rem', lineHeight: '18px', color: surface[400] }}>

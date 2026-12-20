@@ -34,6 +34,8 @@ export const ROUTES = {
     // Provas do atleta (atleta-cadastra-prova) — sem item no menu; a entrada é a faixa do Plano
     ATHLETE_RACES:        '/athlete/races',
     ATHLETE_RACE_NEW:     '/athlete/races/new',
+    // Reporte de dor ou lesão (add-injury-clearance-flow) — fora da barra; a Home é a aba ativa
+    ATHLETE_INJURY_NEW:   '/athlete/lesao/nova',
 } as const;
 
 /** Rota de edição de uma prova do atleta. */
@@ -64,4 +66,5 @@ export type AthleteRoute =
     | '/athlete/onboarding'
     | '/athlete/workout/today'
     | '/athlete/races'
-    | '/athlete/races/new';
+    | '/athlete/races/new'
+    | '/athlete/lesao/nova';

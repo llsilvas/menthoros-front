@@ -33,6 +33,16 @@ export interface PlanoSemanal {
    * quando o atleta nunca conectou. Só na listagem do coach (editar-treino-aprovado-planos-dialog).
    */
   conexaoCanal?: ConexaoCanalDto | null;
+  /**
+   * Plano reaberto pelo treinador (add-reopened-plan-workout-freeze, D5). Só vem preenchido para o
+   * atleta; o treinador recebe sempre `false`.
+   */
+  emRevisao?: boolean;
+  /**
+   * Datas (`yyyy-MM-dd`) cujo treino o treinador está revisando: o treino foi omitido de
+   * `treinosPlanejados` e o dia mostra o selo no lugar do conteúdo.
+   */
+  diasEmRevisao?: string[] | null;
 }
 
 /** Espelha `RestDayOutputDto` do backend. */

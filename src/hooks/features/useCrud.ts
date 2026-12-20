@@ -59,11 +59,9 @@ export const useCrud = (): CrudOperations => {
             await AtletasService.cadastraAtleta(data);
             await loadAtletas();
         } catch (error) {
-            setState((prev: CrudState) => ({
-                ...prev,
-                error: error instanceof Error ? error.message : 'Erro ao criar atleta',
-                loading: false
-            }));
+            // A recusa é exibida por quem chamou (o diálogo), não no banner da listagem.
+            setState((prev: CrudState) => ({ ...prev, loading: false }));
+            throw error;
         }
     }, [loadAtletas]);
 
@@ -83,11 +81,9 @@ export const useCrud = (): CrudOperations => {
             await AtletasService.atualizarAtleta(id, updatedData);
             await loadAtletas();
         } catch (error) {
-            setState((prev: CrudState) => ({
-                ...prev,
-                error: error instanceof Error ? error.message : 'Erro ao atualizar atleta',
-                loading: false
-            }));
+            // A recusa é exibida por quem chamou (o diálogo), não no banner da listagem.
+            setState((prev: CrudState) => ({ ...prev, loading: false }));
+            throw error;
         }
     }, [loadAtletas]);
 

@@ -40,6 +40,7 @@ import AthleteOnboardingPage from './features/athlete/pages/AthleteOnboardingPag
 import AthleteWorkoutPage from './features/athlete/pages/AthleteWorkoutPage';
 import AthleteRacesPage from './features/athlete/pages/AthleteRacesPage';
 import AthleteRaceFormPage from './features/athlete/pages/AthleteRaceFormPage';
+import AthleteInjuryReportPage from './features/athlete/pages/AthleteInjuryReportPage';
 import { ROUTES } from './constants/routes';
 
 
@@ -153,6 +154,7 @@ const router = createHashRouter([
               { path: 'training/log',  element: <ManualTrainingFormPage /> },
               { path: 'onboarding',    element: <AthleteOnboardingPage /> },
               { path: 'workout/today', element: <AthleteWorkoutPage /> },
+              { path: 'lesao/nova',   element: <AthleteInjuryReportPage /> },
               { path: 'races',         element: <AthleteRacesPage /> },
               { path: 'races/new',     element: <AthleteRaceFormPage /> },
               { path: 'races/:provaId/edit', element: <AthleteRaceFormPage /> },

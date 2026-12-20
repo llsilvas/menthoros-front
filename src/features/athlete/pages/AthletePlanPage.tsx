@@ -77,6 +77,12 @@ export default function AthletePlanPage() {
         </Box>
       ) : (
         <>
+          {plano.emRevisao && (
+            <Alert data-testid="plan-in-review" severity="info" role="status">
+              Seu coach está ajustando este plano. Os dias marcados voltam assim que ele aprovar.
+            </Alert>
+          )}
+
           {/* Volume neutro (D3): sem juízo — a leitura qualitativa é do coach */}
           <Box data-testid="plan-volume" sx={{ bgcolor: elevation.card, border: `1px solid ${surface[700]}`, borderRadius: radius.lg, px: 2, py: 1.75, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>

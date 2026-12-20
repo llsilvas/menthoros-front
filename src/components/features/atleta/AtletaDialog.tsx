@@ -4,6 +4,7 @@ import Grid from '@mui/material/Grid';
 import { surface } from '../../../theme/tokens';
 import { CoachDialog } from '../../../shared/components/CoachDialog';
 import { GHOST_BTN_SX, PRIMARY_BTN_SX } from '../../../shared/components/actionButtonSx';
+import { describeAthleteSaveError } from './describeAthleteSaveError';
 
 import { DIA_SEMANA_LABELS, NIVEL_EXPERIENCIA_LABELS } from "../../../types/Atleta";
 import type { Atleta, CreateAtleta, UpdateAtleta, AtletaDialogProps, diaSemana, Sexo, nivelExperiencia } from "../../../types/Atleta";
@@ -151,7 +152,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
             await onSave(toPayload(formData, atleta?.id));
             onClose();
         } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : 'Erro ao salvar atleta');
+            setSubmitError(describeAthleteSaveError(error).message);
         } finally {
             setLoading(false);
         }
@@ -292,7 +293,8 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                         {formData.temLesao && (
                             <Grid size={12}>
                                 <TextField label="Descrição da lesão" name="descricaoLesao" value={formData.descricaoLesao} onChange={handleChange}
-                                    error={Boolean(errors.descricaoLesao)} helperText={errors.descricaoLesao} fullWidth required size="small" />
+                                    error={Boolean(errors.descricaoLesao)} fullWidth required size="small"
+                                    helperText={errors.descricaoLesao ?? 'Desmarcar "Possui lesão ou restrição" libera o atleta e registra a liberação com o seu usuário; os próximos treinos retomam de forma gradual. Se ele reportou dor que você ainda não viu, dê ciência no Inbox antes.'} />
                             </Grid>
                         )}
                     </Grid>

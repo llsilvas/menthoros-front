@@ -398,7 +398,10 @@ describe('AthleteHomePage', () => {
 
       await userEvent.click(screen.getByRole('button', { name: /humor/i })); // 3 → 1
       await waitFor(() => expect(registrar).toHaveBeenCalledTimes(1));
-      expect(registrar).toHaveBeenCalledWith({ qualidadeSono: 9, humor: 3, doresMusculares: 0, nivelEnergia: 9, estresse: 0 });
+      // só o humor foi tocado: o resto volta com o valor salvo e o observacoes não se perde (CA23)
+      expect(registrar).toHaveBeenCalledWith({
+        qualidadeSono: 9, humor: 3, doresMusculares: 1, nivelEnergia: 8, estresse: 2, observacoes: 'Dormi bem',
+      });
 
       // O modal continua como caminho de precisão, pré-preenchido.
       await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
@@ -421,6 +424,45 @@ describe('AthleteHomePage', () => {
       expect(registrar).toHaveBeenCalledWith(expect.objectContaining({ qualidadeSono: 5 }));
       await waitFor(() => expect(fetchReadiness).toHaveBeenCalled());
       await waitFor(() => expect(screen.queryByText('Como você está hoje?')).toBeNull());
+    });
+
+    it('"Mais detalhes" antes dos 600 ms salva o toque primeiro e só então abre o modal', async () => {
+      mockHome();
+      let resolverPost: (v: CheckinProntidaoOutput) => void = () => {};
+      const registrar = vi.fn().mockReturnValue(new Promise<CheckinProntidaoOutput>((r) => { resolverPost = r; }));
+      vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+      vi.mocked(useCheckinAtual).mockReturnValue({ checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined) });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+      await userEvent.click(screen.getByRole('button', { name: /dores/i })); // nenhuma → fortes
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      expect(registrar).toHaveBeenCalledWith(expect.objectContaining({ doresMusculares: 8 }));
+      expect(screen.queryByText('Como você está hoje?')).toBeNull();
+
+      resolverPost(CHECKIN_HOJE);
+
+      expect(await screen.findByText('Como você está hoje?')).toBeInTheDocument();
+      expect(registrar).toHaveBeenCalledTimes(1);
+    });
+
+    it('a Home renderizar de novo não apaga o que foi digitado no modal', async () => {
+      mockHome();
+      vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar: vi.fn().mockResolvedValue(CHECKIN_HOJE), loading: false, error: null });
+      let liberarRefetch: () => void = () => {};
+      vi.mocked(useCheckinAtual).mockReturnValue({
+        checkinHoje: CHECKIN_HOJE, loading: false, error: null,
+        fetchCheckinAtual: vi.fn().mockReturnValueOnce(Promise.resolve()).mockReturnValue(new Promise<void>((r) => { liberarRefetch = r; })),
+      });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      const obs = await screen.findByDisplayValue('Dormi bem');
+      await userEvent.clear(obs);
+      await userEvent.type(obs, 'joelho');
+      await userEvent.click(screen.getByRole('button', { name: /^registrar$/i })); // setFinalizandoCheckIn re-renderiza
+      await waitFor(() => expect(screen.getByRole('button', { name: /registr/i })).toBeDisabled());
+      expect(screen.getByDisplayValue('joelho')).toBeInTheDocument();
+      liberarRefetch();
     });
 
     it('mantém o modal aberto com erro quando o check-in falha (não fecha silenciosamente)', async () => {
@@ -617,6 +659,201 @@ describe('AthleteHomePage', () => {
       mockHome();
       renderPage();
       expect(screen.queryByText(/de calibração/i)).toBeNull();
+    });
+  });
+  describe('sinal de dor (add-injury-clearance-flow)', () => {
+    const REPORTE = '/athlete/lesao/nova';
+    const realizado = { id: 'r1', fonteDados: 'MANUAL', tipoTreino: 'FACIL', duracaoMin: 40, percepcaoEsforco: 6 };
+    const homeComRealizado = (extra: Record<string, unknown>) => ({
+      hoje: HOJE_ISO, realizadoHoje: { ...realizado, ...extra },
+      metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' as const },
+    });
+
+    it('CA28: a linha "Senti dor ou lesão nova" aparece com o check-in pendente e abre o reporte', async () => {
+      mockHome();
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
+    it('artboard 7: o modal 0–10 também leva ao reporte de dor', async () => {
+      mockHome();
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+      await userEvent.click(screen.getByRole('button', { name: /mais detalhes/i }));
+      const modal = await screen.findByRole('dialog');
+      await userEvent.click(within(modal).getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
+    it('CA28: e também com o check-in feito', async () => {
+      mockHome();
+      vi.mocked(useCheckinAtual).mockReturnValue({
+        checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined),
+      });
+      renderPage();
+      expect(screen.getByText('Check-in de hoje feito')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+    });
+
+    describe('ponte do card (CA29, CA41)', () => {
+      const comCheckinFeito = (registrar = vi.fn().mockResolvedValue(CHECKIN_HOJE)) => {
+        mockHome();
+        vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+        vi.mocked(useCheckinAtual).mockReturnValue({
+          checkinHoje: CHECKIN_HOJE, loading: false, error: null, fetchCheckinAtual: vi.fn().mockResolvedValue(undefined),
+        });
+        renderPage();
+        return registrar;
+      };
+
+      it('CA29: só aparece com Dores em "fortes" e some em "leves"', async () => {
+        comCheckinFeito();
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        expect(screen.queryByText(/está doendo\?/i)).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // nenhuma → fortes
+        expect(screen.getByText(/está doendo\? avise seu treinador/i)).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // fortes → leves
+        expect(screen.queryByText(/está doendo\?/i)).toBeNull();
+      });
+
+      it('CA41: tocar a ponte antes dos 600 ms envia o check-in e só depois navega', async () => {
+        const registrar = comCheckinFeito();
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+        expect(registrar).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).toHaveBeenCalledTimes(1);
+        expect(registrar.mock.calls[0][0]).toMatchObject({ doresMusculares: 8 });
+        expect(registrar.mock.invocationCallOrder[0]).toBeLessThan(navigateMock.mock.invocationCallOrder[0]);
+      });
+
+      it('CA41: dois toques com o envio em andamento navegam uma vez só', async () => {
+        let resolverPost: (v: unknown) => void = () => {};
+        comCheckinFeito(vi.fn().mockReturnValue(new Promise((r) => { resolverPost = r; })));
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+        const ponte = screen.getByRole('button', { name: /senti dor ou lesão nova →/i });
+        await userEvent.click(ponte);
+        await userEvent.click(ponte);
+        expect(navigateMock).not.toHaveBeenCalled();
+
+        resolverPost(CHECKIN_HOJE);
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        await new Promise((r) => setTimeout(r, 0));
+        expect(navigateMock).toHaveBeenCalledTimes(1);
+      });
+
+      it('CA41: com o envio falhando, navega mesmo assim', async () => {
+        const registrar = comCheckinFeito(vi.fn().mockRejectedValue(new Error('500')));
+        await userEvent.click(screen.getByRole('button', { name: /^editar$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i }));
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).toHaveBeenCalledTimes(1);
+      });
+
+      it('CA41: com o check-in incompleto navega direto, sem envio', async () => {
+        mockHome();
+        const registrar = vi.fn().mockResolvedValue(CHECKIN_HOJE);
+        vi.mocked(useRegistrarCheckin).mockReturnValue({ registrar, loading: false, error: null });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        await userEvent.click(screen.getByRole('button', { name: /dores/i })); // 1 de 5
+
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+        expect(registrar).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('ponte do feedback pós-treino (CA30, CA42)', () => {
+      it('marcar DOR sem salvar não mostra a ponte', async () => {
+        mockHome({ home: homeComRealizado({}) });
+        renderPage();
+        await userEvent.click(screen.getByRole('radio', { name: '6' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: /^dor$/i }));
+        expect(screen.getByRole('checkbox', { name: /^dor$/i })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.queryByText(/quer explicar para seu treinador/i)).toBeNull();
+      });
+
+      it('salvar com RPE e DOR grava o feedback com a sensação', async () => {
+        mockHome({ home: homeComRealizado({}) });
+        renderPage();
+        await userEvent.click(screen.getByRole('radio', { name: '6' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: /^dor$/i }));
+        await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
+        expect(feedbackEnviar).toHaveBeenCalledWith('r1', { percepcaoEsforco: 6, sensacoes: ['DOR'], comentario: undefined });
+      });
+
+      it('com o feedback salvo com DOR, a ponte aparece e leva ao reporte', async () => {
+        mockHome({ home: homeComRealizado({ sensacoes: ['DOR'], feedbackRegistradoEm: '2026-08-26T19:00:00' }) });
+        renderPage();
+        expect(screen.getByText(/quer explicar para seu treinador\?/i)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /senti dor ou lesão nova →/i }));
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(REPORTE));
+      });
+
+      it('com o feedback salvo sem DOR, não aparece', () => {
+        mockHome({ home: homeComRealizado({ sensacoes: ['PERNAS_PESADAS'], feedbackRegistradoEm: '2026-08-26T19:00:00' }) });
+        renderPage();
+        expect(screen.queryByText(/quer explicar para seu treinador/i)).toBeNull();
+      });
+    });
+
+    describe('bloco de lesão no check-in (D11)', () => {
+      it('com temLesao no payload da Home mostra o bloco com a descrição e o aviso de que o plano não muda', async () => {
+        mockHome({ home: { hoje: HOJE_ISO, temLesao: true, descricaoLesao: 'dor no joelho direito' } });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        expect(screen.getByText('Lesão em acompanhamento')).toBeInTheDocument();
+        expect(screen.getByText('dor no joelho direito')).toBeInTheDocument();
+        expect(screen.getByText(/nada muda no seu plano até o treinador decidir/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Estou sem dor' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Médico liberou' })).toBeInTheDocument();
+        // ordem do design: estado da lesão, os cinco sinais, e só então o pedido de volta
+        const textos = [screen.getByText('Lesão em acompanhamento'), screen.getByText('Como você acordou?'), screen.getByText('Acha que já pode voltar?')];
+        expect(textos[0].compareDocumentPosition(textos[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(textos[1].compareDocumentPosition(textos[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('com lesão ativa a entrada de dor aparece uma vez só, como última linha do card, e abre o reporte', async () => {
+        mockHome({ home: { hoje: HOJE_ISO, temLesao: true, descricaoLesao: 'dor no joelho direito' } });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        const entradas = screen.getAllByRole('button', { name: /senti dor ou lesão nova/i });
+        expect(entradas).toHaveLength(1);
+        expect(entradas[0]).toHaveAccessibleName('Senti dor ou lesão nova');
+        expect(entradas[0]).toHaveAccessibleDescription('Vale na hora: o treinador é avisado.');
+        await userEvent.click(entradas[0]);
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/athlete/lesao/nova'));
+      });
+
+      it('sem lesão ativa, com o card aberto, a entrada continua no card e sem texto de apoio', async () => {
+        mockHome();
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        const entradas = screen.getAllByRole('button', { name: /senti dor ou lesão nova/i });
+        expect(entradas).toHaveLength(1);
+        expect(entradas[0]).not.toHaveAccessibleDescription();
+      });
+
+      it('sem lesão ativa o bloco não existe', async () => {
+        mockHome();
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /fazer check-in/i }));
+        expect(screen.queryByText('Lesão em acompanhamento')).toBeNull();
+      });
     });
   });
 });

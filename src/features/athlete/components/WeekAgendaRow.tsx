@@ -72,6 +72,7 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
       data-status={dia.status}
       data-today={hoje ? 'true' : undefined}
       data-prova={isProva ? 'true' : undefined}
+      data-in-review={dia.emRevisao ? 'true' : undefined}
       sx={{
         borderBottom: `1px solid ${surface[700]}`,
         bgcolor: isProva ? alpha(primary[500], 0.10) : hoje ? alpha(primary[500], 0.06) : 'transparent',
@@ -86,7 +87,7 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
         type={clicavel ? 'button' : undefined}
         aria-expanded={clicavel && !abreDetalhe ? expanded : undefined}
         aria-haspopup={clicavel && abreDetalhe ? 'dialog' : undefined}
-        aria-label={w ? `${format(dia.date, 'EEEE d', { locale: ptBR })}, ${isProva ? (w.description || w.title) : w.title}` : undefined}
+        aria-label={w ? `${format(dia.date, 'EEEE d', { locale: ptBR })}, ${isProva ? (w.description || w.title) : w.title}${dia.emRevisao ? ', em ajuste' : ''}` : undefined}
         onClick={clicavel ? handleClick : undefined}
         sx={{
           width: '100%', textAlign: 'left', border: 'none', background: 'none', p: 0,
@@ -124,6 +125,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
               {isProva
                 ? metaLinhaProva(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinhaProva(dia)}</Typography>
                 : metaLinha(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinha(dia)}</Typography>}
+              {dia.emRevisao && (
+                <Typography data-testid="dia-em-ajuste" variant="caption" sx={{ color: surface[400] }}>
+                  Outro treino deste dia está em ajuste
+                </Typography>
+              )}
               {w.analiseDisponivel && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: primary[500] }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -139,7 +145,14 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
           ) : (
             /* show-descanso-no-plano, CA4: descanso prescrito pela IA x dia sem nada. O motivo do
                backend NÃO entra aqui — é texto escrito para o treinador. */
-            dia.descansoPrescrito ? (
+            dia.emRevisao ? (
+              <Box>
+                <Typography variant="body1" sx={{ color: surface[300] }}>Treino em ajuste</Typography>
+                <Typography variant="body2" sx={{ color: surface[500], fontSize: '0.75rem' }}>
+                  Seu coach está mudando este treino. Ele aparece aqui quando for aprovado.
+                </Typography>
+              </Box>
+            ) : dia.descansoPrescrito ? (
               <Box>
                 <Typography variant="body1" sx={{ color: surface[400] }}>Descanso</Typography>
                 <Typography variant="body2" sx={{ color: surface[500], fontSize: '0.75rem' }}>
