@@ -275,10 +275,13 @@ export default function AthleteHomePage() {
           onFazer={() => setInlineAberto(true)}
           // Editar também abre o inline (três estados por item); o modal fica atrás de "Mais detalhes".
           onEditar={() => setInlineAberto(true)}
+          // Entrada fixa do sinal de dor: segunda linha do mesmo cartão (fix-athlete-home-pain-entry-row).
+          onAvisarDor={irParaReporteDeDor}
         />
       )}
 
-      <PainEntryRow onClick={irParaReporteDeDor} />
+      {/* Com o card inline aberto não há linha de estado: a entrada fica logo abaixo, no próprio cartão. */}
+      {mostrarInline && <PainEntryRow onClick={irParaReporteDeDor} />}
 
       {todayState === 'FEITO_SEM_FEEDBACK' && home?.realizadoHoje && (
         <TodayFeedbackCard
