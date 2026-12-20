@@ -33,5 +33,14 @@ describe('InlineCheckIn', () => {
   it('erro aparece como alerta', () => {
     render(<InlineCheckIn selecao={SELECAO_VAZIA} pendentes={5} salvo={false} salvando={false} error={new Error('x')} onSelecionar={vi.fn()} onMaisDetalhes={vi.fn()} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/não foi possível salvar/i);
+    // nada completo a reenviar: sem botão
+    expect(screen.queryByRole('button', { name: /tentar novamente/i })).toBeNull();
+  });
+
+  it('erro com as cinco respostas ainda não salvas oferece reenviar', async () => {
+    const onTentarNovamente = vi.fn();
+    render(<InlineCheckIn selecao={{ qualidadeSono: 3, humor: 3, doresMusculares: 2, nivelEnergia: 3, estresse: 3 }} pendentes={0} salvo={false} salvando={false} error={new Error('x')} onSelecionar={vi.fn()} onMaisDetalhes={vi.fn()} onTentarNovamente={onTentarNovamente} />);
+    await userEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
+    expect(onTentarNovamente).toHaveBeenCalledTimes(1);
   });
 });

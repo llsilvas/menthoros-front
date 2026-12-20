@@ -144,7 +144,9 @@ export type AttentionReason =
     | 'INATIVIDADE'
     | 'ZONAS_VENCIDAS'
     | 'PROVA_ATLETA'
-    | 'DOR_RECORRENTE';
+    | 'DOR_RECORRENTE'
+    | 'LESAO_REPORTADA'
+    | 'LIBERACAO_SOLICITADA';
 
 export type ExplanationConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
 
@@ -171,4 +173,6 @@ export interface CoachAttentionItem {
     generatedAt: string;
     evidence: AttentionEvidence[];
     explanation?: RecommendationExplanation;
+    /** Todos os motivos que dispararam, o principal primeiro. Ausente em respostas antigas: use `[primaryReason]`. */
+    motivos?: AttentionReason[];
 }

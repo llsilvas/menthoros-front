@@ -141,6 +141,8 @@ export const REASON_LABEL: Record<AttentionInfo['reason'], string> = {
   ZONAS_VENCIDAS: 'Zonas vencidas',
   PROVA_ATLETA: 'Prova do atleta',
   DOR_RECORRENTE: 'Dor recorrente',
+  LESAO_REPORTADA: 'Dor ou lesão reportada',
+  LIBERACAO_SOLICITADA: 'Pedido de liberação',
 };
 
 const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
@@ -152,6 +154,8 @@ const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
   ZONAS_VENCIDAS: 'zonas de treino desatualizadas',
   PROVA_ATLETA: 'uma prova cadastrada ou alterada por você que ainda não revisei',
   DOR_RECORRENTE: 'relatos de desconforto em mais de um treino recente',
+  LESAO_REPORTADA: 'a dor ou lesão que você reportou',
+  LIBERACAO_SOLICITADA: 'o seu pedido de liberação da lesão',
 };
 
 /**

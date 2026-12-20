@@ -38,4 +38,12 @@ describe('describeAthleteSaveError', () => {
   it('code que não é string é ignorado', () => {
     expect(describeAthleteSaveError(buildApiError(409, { code: 42 })).code).toBeUndefined();
   });
+
+  it('409 LESAO_REPORTADA_NAO_VISTA vira o texto do treinador, sem o da mensagem do servidor', () => {
+    const erro = buildApiError(409, { code: 'LESAO_REPORTADA_NAO_VISTA', message: 'O atleta reportou dor ou lesão e o treinador ainda não deu ciência.' });
+    expect(describeAthleteSaveError(erro)).toEqual({
+      message: 'Este atleta reportou uma lesão que você ainda não viu. Dê ciência no Inbox antes de liberar.',
+      code: 'LESAO_REPORTADA_NAO_VISTA',
+    });
+  });
 });

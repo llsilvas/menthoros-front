@@ -8,7 +8,7 @@ import { useCoachRoster } from '../../../hooks/useCoachRoster';
 import { AtletasService } from '../../../api/services/AtletasService';
 import type { Atleta } from '../../../types/Atleta';
 import type { CoachAtletaResumo } from '../../../types/Coach';
-import { CONFLICT_MESSAGE, buildApiError } from '../../../test/apiError';
+import { buildApiError } from '../../../test/apiError';
 
 vi.mock('../../../hooks/useCoachRoster');
 vi.mock('../../../api/services/AtletasService');
@@ -23,8 +23,10 @@ vi.mock('../../../components/features/atleta/describeAthleteSaveError', async (i
   return { ...actual, describeAthleteSaveError: vi.fn(actual.describeAthleteSaveError) };
 });
 
+const LESAO_NAO_VISTA = 'Este atleta reportou uma lesão que você ainda não viu. Dê ciência no Inbox antes de liberar.';
+
 it('o ApiError original, com status e code, chega ao diálogo do treinador', async () => {
-  const recusa = buildApiError(409, { message: CONFLICT_MESSAGE, code: 'LESAO_REPORTADA_NAO_VISTA' });
+  const recusa = buildApiError(409, { message: 'O atleta reportou dor ou lesão e o treinador ainda não deu ciência.', code: 'LESAO_REPORTADA_NAO_VISTA' });
   vi.mocked(AtletasService.buscarAtletaPorId).mockResolvedValue({
     id: 'a1', nome: 'Ana Silva', dataNascimento: '1993-05-15', sexo: 'FEMININO', pesoKg: 70, alturaCm: 170,
     objetivo: 'Correr 10K', nivelExperiencia: 'AVANCADO', diasDisponiveis: ['QUARTA'], diaPreferidoLongo: 'QUARTA', temLesao: false,
@@ -42,7 +44,8 @@ it('o ApiError original, com status e code, chega ao diálogo do treinador', asy
   await user.click(screen.getByRole('button', { name: 'Editar' }));
   await user.click(await screen.findByRole('button', { name: 'Salvar alterações' }));
 
-  expect(await screen.findByText(CONFLICT_MESSAGE)).toBeInTheDocument();
+  expect(await screen.findByText(LESAO_NAO_VISTA)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeInTheDocument();
   expect(vi.mocked(describeAthleteSaveError).mock.calls[0][0]).toBe(recusa);
-  expect(describeAthleteSaveError).toHaveReturnedWith({ message: CONFLICT_MESSAGE, code: 'LESAO_REPORTADA_NAO_VISTA' });
+  expect(describeAthleteSaveError).toHaveReturnedWith({ message: LESAO_NAO_VISTA, code: 'LESAO_REPORTADA_NAO_VISTA' });
 });

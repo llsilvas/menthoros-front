@@ -124,4 +124,34 @@ describe('QuickCheckInModal', () => {
 
     expect(screen.getByRole('button', { name: /registrando/i })).toBeDisabled();
   });
+
+  describe('entrada do sinal de dor no rodapé (add-injury-clearance-flow)', () => {
+    it('mostra "Senti dor ou lesão nova" quando há destino e chama o callback ao tocar', async () => {
+      const onAvisarDor = vi.fn();
+      const user = userEvent.setup();
+      render(<QuickCheckInModal open onClose={vi.fn()} onSubmit={vi.fn()} onAvisarDor={onAvisarDor} />);
+
+      await user.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+
+      expect(onAvisarDor).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem destino a linha não aparece', () => {
+      render(<QuickCheckInModal open onClose={vi.fn()} onSubmit={vi.fn()} />);
+
+      expect(screen.queryByRole('button', { name: /senti dor ou lesão nova/i })).not.toBeInTheDocument();
+    });
+
+    it('não registra nem fecha o check-in ao avisar a dor', async () => {
+      const onSubmit = vi.fn();
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<QuickCheckInModal open onClose={onClose} onSubmit={onSubmit} onAvisarDor={vi.fn()} />);
+
+      await user.click(screen.getByRole('button', { name: /senti dor ou lesão nova/i }));
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
 });

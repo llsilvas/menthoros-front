@@ -158,6 +158,29 @@ test.describe('Atleta — Home', () => {
     expect(JSON.parse(posts[1])).toEqual({ qualidadeSono: 3, humor: 6, doresMusculares: 8, nivelEnergia: 3, estresse: 8 })
   })
 
+  test('"Senti dor ou lesão nova": a linha da Home abre o reporte e o envio leva só a descrição', async ({ page }) => {
+    await mockarHome(page)
+    const posts: string[] = []
+    await page.route('**/api/v1/atletas/me/lesao', (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      posts.push(route.request().postData() ?? '')
+      return route.fulfill(json({ temLesao: true, descricaoLesao: 'dor no joelho' }))
+    })
+    await page.goto(HOME_URL)
+
+    await page.getByRole('button', { name: /senti dor ou lesão nova/i }).click()
+    await expect(page).toHaveURL(/#\/athlete\/lesao\/nova$/)
+
+    const enviar = page.getByRole('button', { name: /enviar ao treinador/i })
+    await expect(enviar).toBeDisabled()
+    await page.getByLabel(/o que você está sentindo/i).fill('dor no joelho')
+    await enviar.click()
+
+    await expect(page.getByText(/seu treinador foi avisado/i)).toBeVisible()
+    expect(posts).toHaveLength(1)
+    expect(JSON.parse(posts[0])).toEqual({ descricao: 'dor no joelho' })
+  })
+
   test('falha parcial (provas e kudos) vira um único Alert com Recarregar', async ({ page }) => {
     await mockarHome(page, { kudosStatus: 500, provasStatus: 500 })
     await page.goto(HOME_URL)

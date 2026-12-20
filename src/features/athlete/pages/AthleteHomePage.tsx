@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { format } from 'date-fns';
@@ -14,6 +14,8 @@ import { QuickCheckInModal } from '../components/QuickCheckInModal';
 import type { QuickCheckInData } from '../components/QuickCheckInModal';
 import { InlineCheckIn } from '../components/InlineCheckIn';
 import { CheckInStatusRow } from '../components/CheckInStatusRow';
+import { PainEntryRow } from '../components/PainEntryRow';
+import { InjuryActiveBlock, InjuryReturnBlock } from '../components/InjuryActiveBlock';
 import { KudosCard } from '../components/KudosCard';
 import { WeekOverviewCard } from '../components/WeekOverviewCard';
 import { WeekClosedBanner } from '../components/WeekClosedBanner';
@@ -113,6 +115,39 @@ export default function AthleteHomePage() {
     },
   });
 
+  // Toda entrada do sinal de dor descarrega o check-in agendado antes de navegar (CA41): o reporte pesa mais
+  // que o check-in, então navega com sucesso ou erro do envio.
+  const indoParaReporte = useRef(false);
+  const irParaReporteDeDor = async () => {
+    // O flush pode demorar: um segundo toque empilharia outra navegação.
+    if (indoParaReporte.current) return;
+    indoParaReporte.current = true;
+    try {
+      await inline.flush();
+    } finally {
+      navigate(ROUTES.ATHLETE_INJURY_NEW);
+    }
+  };
+
+  // O modal parte do check-in salvo: com um toque ainda não enviado, gravaria por cima o valor antigo.
+  const abrirModalDeCheckIn = async () => {
+    await inline.flush();
+    setCheckInOpen(true);
+  };
+
+  // Referência estável: o modal recarrega os campos quando `initialData` muda, e um objeto novo a cada render
+  // apagaria o que o atleta digitou.
+  const checkInInitialData = useMemo<QuickCheckInData | undefined>(() => (checkinHoje
+    ? {
+        qualidadeSono: checkinHoje.qualidadeSono,
+        humor: checkinHoje.humor,
+        doresMusculares: checkinHoje.doresMusculares,
+        nivelEnergia: checkinHoje.nivelEnergia,
+        estresse: checkinHoje.estresse,
+        observacoes: checkinHoje.observacoes,
+      }
+    : undefined), [checkinHoje]);
+
   useEffect(() => {
     fetchHome();
     fetchReadiness();
@@ -171,16 +206,6 @@ export default function AthleteHomePage() {
     !planoLoading && !planoError && semanaEncerrada && treinosPerdidos > 0 && !bannerDispensado;
   const faixa = home?.metricasChave?.statusForma;
   const formaLabel = faixa && FAIXA_APRESENTACAO[faixa] ? FAIXA_APRESENTACAO[faixa].label : null;
-  const checkInInitialData: QuickCheckInData | undefined = checkinHoje
-    ? {
-        qualidadeSono: checkinHoje.qualidadeSono,
-        humor: checkinHoje.humor,
-        doresMusculares: checkinHoje.doresMusculares,
-        nivelEnergia: checkinHoje.nivelEnergia,
-        estresse: checkinHoje.estresse,
-        observacoes: checkinHoje.observacoes,
-      }
-    : undefined;
   const mostrarInline = inlineAberto;
   const todayState = selectTodayState(home);
 
@@ -238,7 +263,11 @@ export default function AthleteHomePage() {
           salvando={inline.salvando}
           error={inline.error}
           onSelecionar={inline.selecionar}
-          onMaisDetalhes={() => setCheckInOpen(true)}
+          onMaisDetalhes={abrirModalDeCheckIn}
+          onTentarNovamente={() => { void inline.flush(); }}
+          onAvisarDor={irParaReporteDeDor}
+          topo={home?.temLesao ? <InjuryActiveBlock descricao={home.descricaoLesao} /> : undefined}
+          rodape={home?.temLesao ? <InjuryReturnBlock onAvisarDor={irParaReporteDeDor} /> : undefined}
         />
       ) : (
         <CheckInStatusRow
@@ -248,6 +277,8 @@ export default function AthleteHomePage() {
           onEditar={() => setInlineAberto(true)}
         />
       )}
+
+      <PainEntryRow onClick={irParaReporteDeDor} />
 
       {todayState === 'FEITO_SEM_FEEDBACK' && home?.realizadoHoje && (
         <TodayFeedbackCard
@@ -264,6 +295,7 @@ export default function AthleteHomePage() {
           sensacoes={home.realizadoHoje.sensacoes as Sensacao[] | undefined}
           comentario={home.realizadoHoje.feedbackAtleta}
           analysisView={workoutAnalysisView}
+          onAvisarDor={irParaReporteDeDor}
         />
       )}
 
@@ -310,6 +342,7 @@ export default function AthleteHomePage() {
         initialData={checkInInitialData}
         submitting={registrando || finalizandoCheckIn}
         error={registrarError ? 'Não foi possível salvar seu check-in. Tente novamente.' : undefined}
+        onAvisarDor={irParaReporteDeDor}
       />
     </Box>
   );
