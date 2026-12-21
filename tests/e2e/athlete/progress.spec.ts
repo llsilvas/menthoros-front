@@ -69,6 +69,17 @@ test.describe('Atleta — Progresso', () => {
     expect(estoura).toBe(false)
   })
 
+  test('zona estimada: um aviso no bloco de zonas, sem estourar o layout móvel (fix-zone-estimated-disclosure)', async ({ page }) => {
+    await expect(page.getByTestId('progress-zones-estimated')).toHaveCount(0)
+    await page.route('**/api/v1/atletas/me/metricas/zonas**', (r) => r.fulfill(json({ z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100, zonesEstimated: true })))
+    await page.reload()
+    const aviso = page.getByTestId('progress-zones').getByTestId('progress-zones-estimated')
+    await expect(aviso).toHaveCount(1)
+    await expect(aviso).toContainText('Seu treinador ainda não mediu seu limiar')
+    const estoura = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(estoura).toBe(false)
+  })
+
   test('"Ver o gráfico completo" expande o PMC inline, sem drawer, e o link do coach continua visível', async ({ page }) => {
     await page.getByRole('button', { name: /ver o gráfico completo/i }).click()
     const expandido = page.getByTestId('progress-pmc-expanded')

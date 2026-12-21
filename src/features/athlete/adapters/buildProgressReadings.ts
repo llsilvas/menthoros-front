@@ -34,6 +34,8 @@ export interface ZonesReading {
   percentuais: ZoneDistributionPercent;
   dominante: keyof ZoneDistributionPercent;
   totalSegundos: number;
+  /** A âncora das zonas é estimada: a tela declara isso ao atleta. */
+  estimated: boolean;
 }
 
 export interface AdherenceWeek {
@@ -98,7 +100,7 @@ export function buildZonesReading(zones: AthleteZones | null): ZonesReading | nu
   if (!percentuais) return null;
   const chaves = ['z1', 'z2', 'z3', 'z4', 'z5'] as const;
   const dominante = chaves.reduce((m, k) => (percentuais[k] > percentuais[m] ? k : m), 'z1');
-  return { percentuais, dominante, totalSegundos: zones.duracaoTotalSegundos };
+  return { percentuais, dominante, totalSegundos: zones.duracaoTotalSegundos, estimated: zones.zonesEstimated === true };
 }
 
 /**
