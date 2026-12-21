@@ -75,7 +75,7 @@ test.describe('Atleta — Progresso', () => {
     await page.reload()
     const aviso = page.getByTestId('progress-zones').getByTestId('progress-zones-estimated')
     await expect(aviso).toHaveCount(1)
-    await expect(aviso).toContainText('Seu treinador ainda não mediu seu limiar')
+    await expect(aviso).toContainText('Seu treinador ainda não registrou seu limiar')
     const estoura = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(estoura).toBe(false)
   })

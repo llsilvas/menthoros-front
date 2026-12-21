@@ -21,7 +21,7 @@ export function ZonesBlock({ reading, periodLabel }: ZonesBlockProps) {
       </Typography>
       {reading.estimated && (
         <Typography variant="caption" sx={{ color: surface[400] }} data-testid="progress-zones-estimated">
-          Seu treinador ainda não mediu seu limiar: estas zonas são uma estimativa.
+          Seu treinador ainda não registrou seu limiar: estas zonas são uma estimativa.
         </Typography>
       )}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="progress-zones-bars">

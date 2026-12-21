@@ -65,7 +65,7 @@ describe('ZonesBlock', () => {
     renderComRouter(<ZonesBlock reading={{ ...leitura, estimated: true }} periodLabel="90 dias" />);
     const avisos = screen.getAllByTestId('progress-zones-estimated');
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toHaveTextContent('Seu treinador ainda não mediu seu limiar');
+    expect(avisos[0]).toHaveTextContent('Seu treinador ainda não registrou seu limiar');
     expect(screen.getAllByTestId('progress-zone-row')).toHaveLength(5);
   });
 
