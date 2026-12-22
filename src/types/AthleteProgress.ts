@@ -15,6 +15,8 @@ export interface AthleteZones {
   z4: number;
   z5: number;
   duracaoTotalSegundos: number;
+  /** Zonas de FC sobre limiar estimado (limiar não registrado, fora do modo MANUAL). Ausente em resposta antiga. */
+  zonesEstimated?: boolean;
 }
 
 /** Recorde pessoal (PR) do atleta por distância de referência. */
