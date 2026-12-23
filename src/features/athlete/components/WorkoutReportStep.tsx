@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
-import { elevation } from '../../../shared/design-tokens';
-import { primary, surface, content, backgrounds } from '../../../theme/tokens';
+import { colors, primary, surface, content, text } from '../../../theme/tokens';
 import { Card } from '../../../shared/components/Card';
 import type { FeedbackTreinoInput } from '../../../types/AthleteFeedback';
 
@@ -26,13 +25,19 @@ export interface WorkoutReportStepProps {
 /**
  * Relato logo depois de "Concluí o treino" (A9): RPE e os quatro sinais, tudo pulável. A
  * conclusão já está gravada; pular não chama nada e o "Como foi?" da Home segue aceitando o relato.
+ * Ao montar, leva o foco ao título: o botão "Concluí o treino" que o abriu some da tela.
  */
 export function WorkoutReportStep({ onSubmit, onSkip, submitting = false, error }: WorkoutReportStepProps) {
   const [rpe, setRpe] = useState<number | null>(null);
   const [sinais, setSinais] = useState<Partial<Record<SinalOpcional, number>>>({});
+  const tituloRef = useRef<HTMLElement>(null);
 
-  const alternarSinal = (campo: SinalOpcional, n: number) =>
-    setSinais((atual) => ({ ...atual, [campo]: atual[campo] === n ? undefined : n }));
+  useEffect(() => {
+    tituloRef.current?.focus();
+  }, []);
+
+  const definirSinal = (campo: SinalOpcional, n: number | undefined) =>
+    setSinais((atual) => ({ ...atual, [campo]: n }));
 
   const enviar = async () => {
     if (rpe == null) return;
@@ -42,16 +47,16 @@ export function WorkoutReportStep({ onSubmit, onSkip, submitting = false, error 
 
   return (
     <Card variant="solid" surfaceLevel="panel" padding={2.5} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography variant="subtitle1">Como foi?</Typography>
+      <Typography ref={tituloRef} tabIndex={-1} variant="subtitle1" sx={{ outline: 'none' }}>Como foi?</Typography>
 
       <Escala label="Percepção de esforço" valor={rpe} onEscolher={setRpe} />
       {SINAIS.map(({ campo, label }) => (
         <Escala
           key={campo}
           label={label}
-          opcional
           valor={sinais[campo] ?? null}
-          onEscolher={(n) => alternarSinal(campo, n)}
+          onEscolher={(n) => definirSinal(campo, n)}
+          onLimpar={() => definirSinal(campo, undefined)}
         />
       ))}
 
@@ -60,7 +65,7 @@ export function WorkoutReportStep({ onSubmit, onSkip, submitting = false, error 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Button
           variant="contained" fullWidth disabled={rpe == null || submitting} onClick={enviar}
-          sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 48, fontWeight: 700, '&:hover': { bgcolor: primary[400] } }}
+          sx={{ bgcolor: primary[500], color: colors.primary.contrastText, minHeight: 48, fontWeight: 700, '&:hover': { bgcolor: primary[400] } }}
         >
           {submitting ? 'Enviando…' : 'Enviar'}
         </Button>
@@ -76,15 +81,40 @@ interface EscalaProps {
   label: string;
   valor: number | null;
   onEscolher: (n: number) => void;
-  opcional?: boolean;
+  /** Presente só nas escalas opcionais: o radio não se desmarca, então a volta a "sem resposta" é explícita. */
+  onLimpar?: () => void;
 }
 
-function Escala({ label, valor, onEscolher, opcional = false }: EscalaProps) {
+const PASSO: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+// Padrão radiogroup do WAI-ARIA: um só item na ordem de Tab (o escolhido, ou o 1); setas movem e selecionam, com volta.
+function Escala({ label, valor, onEscolher, onLimpar }: EscalaProps) {
+  const itens = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabulavel = valor ?? 1;
+
+  const navegar = (e: KeyboardEvent, n: number) => {
+    const alvo = e.key in PASSO ? ((n - 1 + PASSO[e.key] + NIVEIS.length) % NIVEIS.length) + 1
+      : e.key === 'Home' ? 1
+      : e.key === 'End' ? NIVEIS.length
+      : null;
+    if (alvo == null) return;
+    e.preventDefault();
+    onEscolher(alvo);
+    itens.current[alvo - 1]?.focus();
+  };
+
   return (
     <Box>
-      <Typography variant="body2" sx={{ color: surface[400], mb: 1 }}>
-        {opcional ? `${label} (opcional)` : label}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+        <Typography variant="body2" sx={{ color: surface[400] }}>
+          {onLimpar ? `${label} (opcional)` : label}
+        </Typography>
+        {onLimpar && valor != null && (
+          <Button variant="text" size="small" onClick={() => { onLimpar(); itens.current[0]?.focus(); }} aria-label={`Limpar ${label}`} sx={{ color: surface[400], minHeight: 44 }}>
+            Limpar
+          </Button>
+        )}
+      </Box>
       <Box role="radiogroup" aria-label={label} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {NIVEIS.map((n) => (
           <Box
@@ -92,13 +122,17 @@ function Escala({ label, valor, onEscolher, opcional = false }: EscalaProps) {
             component="button"
             type="button"
             role="radio"
+            ref={(el: HTMLButtonElement | null) => { itens.current[n - 1] = el; }}
             aria-checked={valor === n}
+            tabIndex={n === tabulavel ? 0 : -1}
             onClick={() => onEscolher(n)}
+            onKeyDown={(e: KeyboardEvent) => navegar(e, n)}
             sx={{
-              width: 40, height: 40, borderRadius: '50%', border: `1px solid ${valor === n ? primary[500] : content.cardBorder}`,
+              width: 44, height: 44, borderRadius: '50%', border: `1px solid ${valor === n ? primary[500] : content.cardBorder}`,
               bgcolor: valor === n ? primary[500] : content.cardBg,
-              color: valor === n ? backgrounds.canvas : surface[200],
+              color: valor === n ? colors.primary.contrastText : surface[200],
               fontWeight: 700, cursor: 'pointer',
+              '&:focus-visible': { outline: `2px solid ${text.primary}`, outlineOffset: 2 },
             }}
           >
             {n}

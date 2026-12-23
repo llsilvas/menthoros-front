@@ -97,6 +97,14 @@ describe('AthleteWorkoutPage', () => {
     expect(enviarFeedback).not.toHaveBeenCalled();
   });
 
+  it('depois de "Concluí o treino" o foco vai para o título do relato', async () => {
+    mock();
+    concluir.mockResolvedValue({ ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /concluí o treino/i }));
+    expect(await screen.findByText(/como foi\?/i)).toHaveFocus();
+  });
+
   it('o relato vai para o realizado da conclusão', async () => {
     mock();
     concluir.mockResolvedValue({ ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' });
@@ -128,8 +136,7 @@ describe('AthleteWorkoutPage', () => {
   it('treino parcial: estado parcial visível, sem "Concluí o treino" (A3)', () => {
     mock({ treino: { ...TREINO, statusTreino: 'PARCIAL', fracaoExecucao: 0.5 } });
     renderPage();
-    expect(screen.getByText(/feito em parte/i)).toBeInTheDocument();
-    expect(screen.getByText(/50% do treino/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/feito em parte.*50% do treino/i);
     expect(screen.queryByRole('button', { name: /concluí o treino/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /fiz só uma parte/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /não vou conseguir hoje/i })).toBeNull();

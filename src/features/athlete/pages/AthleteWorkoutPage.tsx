@@ -176,7 +176,7 @@ export default function AthleteWorkoutPage() {
       )}
 
       {parcial && (
-        <Box data-testid="workout-today-status" sx={{ borderTop: `1px solid ${surface[700]}`, p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+        <Box data-testid="workout-today-status" role="status" sx={{ borderTop: `1px solid ${surface[700]}`, p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Typography variant="h6">Feito em parte</Typography>
           <Typography variant="body2" sx={{ color: surface[400] }}>
             {treino.fracaoExecucao != null
