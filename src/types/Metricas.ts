@@ -3,6 +3,7 @@ export interface SemanaAdesao {
   dataInicio: string;
   dataFim: string;
   treinosPlanejados: number;
+  /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   treinosRealizados: number;
   percentualRealizacao: number;
   diasComTreino: number;

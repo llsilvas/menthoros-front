@@ -107,6 +107,25 @@ describe('buildAdherenceReading', () => {
   it('lista vazia → null (sem dados, não 0 de 0)', () => {
     expect(buildAdherenceReading([], HOJE)).toBeNull();
   });
+
+  it('contagem fracionária (execução parcial) entra sem arredondar (D13)', () => {
+    const r = buildAdherenceReading([
+      { semanaInicio: '2026-08-24', totalPlanejado: 2, totalRealizado: 1.5, percentual: 75 },
+    ], HOJE)!;
+    expect(r.realizado).toBe(1.5);
+    expect(r.semanas[3].realizado).toBe(1.5);
+  });
+
+  it('quatro semanas de 0,25 em 4 planejados somam 1 e dão 6%, não 1,2 e 8% (A7d)', () => {
+    const r = buildAdherenceReading(
+      ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24'].map((semanaInicio) => (
+        { semanaInicio, totalPlanejado: 4, totalRealizado: 0.25, percentual: 6 }
+      )),
+      HOJE,
+    )!;
+    expect(r.realizado).toBe(1);
+    expect(r.percentual).toBe(6);
+  });
 });
 
 describe('buildRecordsReading', () => {

@@ -46,6 +46,7 @@ export interface WeeklyDiagnosisPoint {
    */
   activeDays: number | null;
   planned: number | null;
+  /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   completed: number | null;
   /** % da semana vindo do backend; `null` quando a semana não tem plano. */
   adherence: number | null;
@@ -59,6 +60,7 @@ export interface WeeklyDiagnosisPoint {
 /** Aderência consolidada da janela (Σ realizado ÷ Σ planejado) — a MESMA base das barras. */
 export interface AdherenceWindow {
   percent: number;
+  /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   completed: number;
   planned: number;
   /** Semanas com plano dentro da janela. */

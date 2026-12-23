@@ -1,5 +1,6 @@
 import { addDays, differenceInCalendarDays, format, parseISO, startOfDay, startOfWeek, subDays } from 'date-fns';
 import { formatKmPt, plural } from './format';
+import { formatCount } from '../../../utils/formatCount';
 import type { Aderencia4SemanasDto, AderenciasSemanalDto, DistanceSummaryDto, PmcPontoRaw } from '../../../types/AtletaPerfilCoach';
 import type { MetricTone } from '../types/AthleteForm';
 import type { AcwrConfidence, AdherenceWindow, DataGap, WeeklyDiagnosisPoint } from '../types/CoachInbox';
@@ -242,7 +243,7 @@ export function describeWeek(
   const adherence = !adherenceAvailable
     ? INDISPONIVEL_ADESAO
     : week.adherence != null
-      ? `Adesão ${week.adherence}% (${week.completed} de ${week.planned})${week.current ? ' · semana em curso' : ''}`
+      ? `Adesão ${week.adherence}% (${formatCount(week.completed ?? 0)} de ${week.planned})${week.current ? ' · semana em curso' : ''}`
       : week.current
         ? 'Nada vencido ainda nesta semana'
         : 'Sem plano na semana';
@@ -282,7 +283,7 @@ export function buildAdherenceTile(
   if (window) {
     return {
       value: `${window.percent}%`,
-      delta: `${window.completed} de ${window.planned} treinos planejados`,
+      delta: `${formatCount(window.completed)} de ${window.planned} treinos planejados`,
       tone: adherenceTone(window.percent),
     };
   }
