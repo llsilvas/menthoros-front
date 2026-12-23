@@ -32,7 +32,7 @@ export interface ManualTrainingFormProps {
      * só RPE é perguntado.
      */
     emCalibracao?: boolean;
-    /** Pré-preenche a partir do treino planejado de hoje (modo treino, "Concluí o treino"). */
+    /** Pré-preenche a partir do treino planejado de hoje (modo treino, "Registrar mesmo assim"). */
     initial?: { tipo?: string; duracaoMinutos?: number };
     onSubmit: (input: TreinoManualInput) => Promise<void>;
 }

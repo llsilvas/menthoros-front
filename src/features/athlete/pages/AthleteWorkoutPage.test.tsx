@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createHashRouter, RouterProvider } from 'react-router';
 import AthleteWorkoutPage from './AthleteWorkoutPage';
 import { useTodayWorkout } from '../hooks/useTodayWorkout';
+import { useAthleteFeedback } from '../hooks/useAthleteFeedback';
 import type { TreinoHoje } from '../../../types/AthleteWorkoutToday';
 
 const navigateMock = vi.fn();
@@ -12,9 +13,13 @@ vi.mock('react-router', async (importOriginal) => {
   return { ...mod, useNavigate: () => navigateMock };
 });
 vi.mock('../hooks/useTodayWorkout');
+vi.mock('../hooks/useAthleteFeedback');
 
 const fetchTreino = vi.fn();
 const pular = vi.fn();
+const concluir = vi.fn();
+const declararParcial = vi.fn();
+const enviarFeedback = vi.fn();
 
 const TREINO: TreinoHoje = {
   hoje: '2026-08-27',
@@ -34,8 +39,11 @@ const TREINO: TreinoHoje = {
 function mock(extra: Partial<ReturnType<typeof useTodayWorkout>> = {}) {
   vi.mocked(useTodayWorkout).mockReturnValue({
     treino: TREINO, loading: false, error: null, fetchTreino, pular, pulando: false, pularError: null,
+    concluir, concluindo: false, concluirError: null,
+    declararParcial, declarandoParcial: false, parcialError: null,
     ...extra,
   });
+  vi.mocked(useAthleteFeedback).mockReturnValue({ enviar: enviarFeedback, enviando: false, error: null });
 }
 
 function renderPage() {
@@ -66,13 +74,110 @@ describe('AthleteWorkoutPage', () => {
     expect(screen.getByRole('button', { name: /concluí o treino/i })).toBeInTheDocument();
   });
 
-  it('"Concluí o treino" navega para o registro pré-preenchido com tipo e duração planejada', async () => {
+  it('"Concluí o treino" conclui no backend, sem navegar ao registro manual (A1)', async () => {
     mock();
+    concluir.mockResolvedValue({ ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' });
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: /concluí o treino/i }));
-    expect(navigateMock).toHaveBeenCalledWith('/athlete/training/log', {
-      state: { tipo: 'INTERVALADO', duracaoMinutos: 45 },
-    });
+    expect(concluir).toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('o passo de relato aparece na mesma tela depois do toque; pular não envia nada (A9)', async () => {
+    mock();
+    concluir.mockResolvedValue({ ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' });
+    renderPage();
+    expect(screen.queryByText(/como foi\?/i)).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /concluí o treino/i }));
+    expect(await screen.findByText(/como foi\?/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^pular$/i }));
+    expect(screen.queryByText(/como foi\?/i)).toBeNull();
+    expect(enviarFeedback).not.toHaveBeenCalled();
+  });
+
+  it('o relato vai para o realizado da conclusão', async () => {
+    mock();
+    concluir.mockResolvedValue({ ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' });
+    enviarFeedback.mockResolvedValue({ id: 'r1' });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /concluí o treino/i }));
+    const rpe = await screen.findByRole('radiogroup', { name: /percepção de esforço/i });
+    await userEvent.click(within(rpe).getByRole('radio', { name: '7' }));
+    await userEvent.click(screen.getByRole('button', { name: /^enviar$/i }));
+
+    expect(enviarFeedback).toHaveBeenCalledWith('r1', { percepcaoEsforco: 7 });
+    expect(screen.queryByText(/como foi\?/i)).toBeNull();
+  });
+
+  it('conclusão recusada (422) mostra a mensagem do backend', () => {
+    mock({ concluirError: new Error('Execução parcial já declarada') });
+    renderPage();
+    expect(screen.getByText('Execução parcial já declarada')).toBeInTheDocument();
+  });
+
+  it('treino já concluído: estado de concluído, sem "Concluí o treino" nem pulo', () => {
+    mock({ treino: { ...TREINO, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' } });
+    renderPage();
+    expect(screen.getByText(/treino concluído/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /concluí o treino/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /não vou conseguir hoje/i })).toBeNull();
+  });
+
+  it('treino parcial: estado parcial visível, sem "Concluí o treino" (A3)', () => {
+    mock({ treino: { ...TREINO, statusTreino: 'PARCIAL', fracaoExecucao: 0.5 } });
+    renderPage();
+    expect(screen.getByText(/feito em parte/i)).toBeInTheDocument();
+    expect(screen.getByText(/50% do treino/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /concluí o treino/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /fiz só uma parte/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /não vou conseguir hoje/i })).toBeNull();
+  });
+
+  it('parcial sem fração (prescrito zero): estado parcial sem percentual', () => {
+    mock({ treino: { ...TREINO, etapas: [], duracaoMin: undefined, statusTreino: 'PARCIAL' } });
+    renderPage();
+    expect(screen.getByText(/feito em parte/i)).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it('"Fiz só uma parte" com etapas: um toque na contagem declara o parcial (A3)', async () => {
+    mock();
+    declararParcial.mockResolvedValue({ ...TREINO, statusTreino: 'PARCIAL', fracaoExecucao: 0.667 });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /fiz só uma parte/i }));
+    await userEvent.click(screen.getByRole('button', { name: '2 de 3' }));
+    expect(declararParcial).toHaveBeenCalledWith({ etapasConcluidas: 2 });
+  });
+
+  it('"Fiz só uma parte" sem etapas: minutos feitos', async () => {
+    mock({ treino: { ...TREINO, etapas: [], duracaoMin: 60 } });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /fiz só uma parte/i }));
+    await userEvent.type(screen.getByRole('spinbutton', { name: /minutos feitos/i }), '30');
+    await userEvent.click(screen.getByRole('button', { name: /salvar/i }));
+    expect(declararParcial).toHaveBeenCalledWith({ duracaoFeitaMin: 30 });
+  });
+
+  it('sem etapas e sem duração prescrita: "Fiz só uma parte" declara direto (N10)', async () => {
+    mock({ treino: { ...TREINO, etapas: [], duracaoMin: undefined } });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /fiz só uma parte/i }));
+    expect(declararParcial).toHaveBeenCalledWith({});
+  });
+
+  it('treino de uma etapa não oferece parcial (não há contagem entre 0 e o total)', () => {
+    mock({ treino: { ...TREINO, etapas: [TREINO.etapas![0]] } });
+    renderPage();
+    expect(screen.queryByRole('button', { name: /fiz só uma parte/i })).toBeNull();
+  });
+
+  it('parcial recusado mostra a mensagem do backend no painel', async () => {
+    mock({ parcialError: new Error('Fração fora de (0, 1)') });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /fiz só uma parte/i }));
+    expect(screen.getByText('Fração fora de (0, 1)')).toBeInTheDocument();
   });
 
   it('"Não vou conseguir hoje" abre confirmação com motivo opcional e pula', async () => {
@@ -100,7 +205,7 @@ describe('AthleteWorkoutPage', () => {
     expect(pular).toHaveBeenCalledWith(undefined);
   });
 
-  it('treino já pulado: estado de pulo, sem etapas nem "Concluí o treino"', () => {
+  it('treino já pulado: estado de pulo, sem etapas nem "Concluí o treino" (N3)', () => {
     mock({ treino: { ...TREINO, statusTreino: 'PERDIDO', motivoPulo: 'DOR' } });
     renderPage();
     expect(screen.getByText(/hoje você pulou/i)).toBeInTheDocument();
@@ -108,10 +213,12 @@ describe('AthleteWorkoutPage', () => {
     expect(screen.getByRole('button', { name: /registrar mesmo assim/i })).toBeInTheDocument();
   });
 
-  it('sem treino planejado hoje: estado vazio', () => {
+  it('sem treino planejado hoje: estado vazio; "Registrar treino" abre o registro manual avulso (A4)', async () => {
     mock({ treino: null });
     renderPage();
     expect(screen.getByText(/nenhum treino planejado para hoje/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /registrar treino/i }));
+    expect(navigateMock).toHaveBeenCalledWith('/athlete/training/log', { state: { tipo: undefined, duracaoMinutos: undefined } });
   });
 
   it('estado de erro com retry', () => {

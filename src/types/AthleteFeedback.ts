@@ -14,4 +14,9 @@ export interface FeedbackTreinoInput {
   percepcaoEsforco: number;
   sensacoes?: Sensacao[];
   comentario?: string;
+  /** Sinais opcionais, 1 a 10 — os mesmos do registro manual. */
+  nivelDor?: number;
+  nivelFadiga?: number;
+  qualidadeSonoNoiteAnterior?: number;
+  nivelRecuperacao?: number;
 }
