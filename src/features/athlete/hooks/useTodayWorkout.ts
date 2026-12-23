@@ -3,10 +3,13 @@ import { ApiError } from '../../../api/core/ApiError';
 import { AthleteWorkoutTodayService } from '../../../api/services/AthleteWorkoutTodayService';
 import type { ExecucaoParcialInput, MotivoPulo, TreinoHoje } from '../../../types/AthleteWorkoutToday';
 
-// O 422 traz a regra recusada em `message`, escrita para o atleta ("Treino marcado como não feito").
-function erroDaApi(err: unknown, fallback: string): Error {
-    if (err instanceof ApiError && typeof err.body?.message === 'string') return new Error(err.body.message);
-    return err instanceof Error ? err : new Error(fallback);
+const ERRO_GENERICO = 'Não foi possível salvar. Tente novamente.';
+
+// Só o 422 traz `message` escrita para o atleta ("Treino marcado como não feito"); nos demais
+// status o texto é técnico e não vai para a tela.
+function erroDaApi(err: unknown): Error {
+    if (err instanceof ApiError && err.status === 422 && typeof err.body?.message === 'string') return new Error(err.body.message);
+    return new Error(ERRO_GENERICO);
 }
 
 /** Modo treino: o planejado de hoje (`GET /me/treinos/hoje`) e as ações de pular, concluir e parcial. */
@@ -58,7 +61,7 @@ export function useTodayWorkout() {
             setTreino(atualizado);
             return atualizado;
         } catch (err) {
-            const erro = erroDaApi(err, 'Erro ao concluir o treino de hoje');
+            const erro = erroDaApi(err);
             setConcluirError(erro);
             throw erro;
         } finally {
@@ -74,7 +77,7 @@ export function useTodayWorkout() {
             setTreino(atualizado);
             return atualizado;
         } catch (err) {
-            const erro = erroDaApi(err, 'Erro ao registrar o parcial');
+            const erro = erroDaApi(err);
             setParcialError(erro);
             throw erro;
         } finally {

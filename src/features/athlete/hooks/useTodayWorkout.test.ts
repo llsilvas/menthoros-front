@@ -155,9 +155,38 @@ describe('useTodayWorkout', () => {
 
     expect(result.current.parcialError?.message).toBe('Fração fora de (0, 1)');
   });
+
+  it('erro fora do 422 não expõe a mensagem do backend: mostra a genérica', async () => {
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockRejectedValue(erroApi(500, 'NullPointerException em TreinoService'));
+    vi.mocked(AthleteWorkoutTodayService.declararParcialHoje).mockRejectedValue(erroApi(500, 'could not execute statement'));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.concluir().catch(() => undefined);
+      await result.current.declararParcial({ etapasConcluidas: 1 }).catch(() => undefined);
+    });
+
+    expect(result.current.concluirError?.message).toBe('Não foi possível salvar. Tente novamente.');
+    expect(result.current.parcialError?.message).toBe('Não foi possível salvar. Tente novamente.');
+  });
+
+  it('422 sem mensagem em texto cai na genérica', async () => {
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockRejectedValue(erroApi(422, undefined));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.concluir().catch(() => undefined);
+    });
+
+    expect(result.current.concluirError?.message).toBe('Não foi possível salvar. Tente novamente.');
+  });
 });
 
 function erro422(message: string): ApiError {
+  return erroApi(422, message);
+}
+
+function erroApi(status: number, message: string | undefined): ApiError {
   const request: ApiRequestOptions = { method: 'POST', url: '/x' };
-  return new ApiError(request, { url: '/x', ok: false, status: 422, statusText: 'Unprocessable Entity', body: { status: 422, message } }, 'Unprocessable Entity');
+  return new ApiError(request, { url: '/x', ok: false, status, statusText: 'Erro', body: { status, message } }, 'Erro');
 }
