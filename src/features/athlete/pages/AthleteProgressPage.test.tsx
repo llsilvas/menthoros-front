@@ -63,6 +63,16 @@ describe('AthleteProgressPage', () => {
     expect(screen.queryByText(/Não foi possível carregar seus melhores esforços/)).toBeNull();
   });
 
+  it('aderência com execução parcial (contagem decimal da API) aparece com vírgula (D13)', () => {
+    vi.mocked(useAthleteAderencia).mockReturnValue({
+      aderencia: [{ semanaInicio: '2026-08-24', totalPlanejado: 4, totalRealizado: JSON.parse('1.500') as number, percentual: 38 }],
+      loading: false, error: null, fetchAderencia: noop,
+    });
+    renderPage();
+    expect(screen.getByTestId('progress-adherence-count')).toHaveTextContent('1,5 de 4');
+    expect(screen.getByText(/1,5\/4/)).toBeInTheDocument();
+  });
+
   it('cinco blocos no fluxo, sem abas, sem jargão fora do gráfico, com "Falar com o coach" em cada um', () => {
     renderPage();
     expect(screen.queryAllByRole('tab')).toHaveLength(0);

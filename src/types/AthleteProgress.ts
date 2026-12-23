@@ -31,6 +31,7 @@ export interface AthleteRecord {
 export interface AthleteAderencia {
   semanaInicio: string; // ISO date (segunda-feira)
   totalPlanejado: number;
+  /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   totalRealizado: number;
   percentual: number;
 }

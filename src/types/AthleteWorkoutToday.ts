@@ -34,6 +34,16 @@ export interface TreinoHoje {
   motivoPulo?: string;
   puladoEm?: string;
   etapas?: EtapaAlvo[];
+  /** Fração declarada pelo atleta (0 a 1, aberto); só em PARCIAL, ausente quando o prescrito é zero. */
+  fracaoExecucao?: number;
+  /** Realizado vinculado ao planejado; é para ele que vai o relato ("Como foi?"). */
+  treinoRealizadoId?: string;
+}
+
+/** Corpo de `POST /me/treinos/hoje/parcial`: etapas quando o treino tem etapas; senão, minutos. */
+export interface ExecucaoParcialInput {
+  etapasConcluidas?: number;
+  duracaoFeitaMin?: number;
 }
 
 export type MotivoPulo = 'SEM_TEMPO' | 'CANSADO' | 'DOR' | 'OUTRO';

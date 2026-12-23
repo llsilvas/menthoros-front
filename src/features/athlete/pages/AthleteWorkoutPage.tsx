@@ -8,16 +8,27 @@ import { primary } from '../../../theme/tokens';
 import { WorkoutProfile } from '../../workout/profile';
 import { buildTodayWorkoutProfile, formatAlvoEtapa } from '../adapters/buildTodayWorkoutProfile';
 import { tipoTreinoLabel } from '../adapters/homeAdapter';
+import { PartialWorkoutPanel } from '../components/PartialWorkoutPanel';
 import { SkipWorkoutDialog } from '../components/SkipWorkoutDialog';
 import { TodaySkippedCard } from '../components/TodaySkippedCard';
+import { WorkoutReportStep } from '../components/WorkoutReportStep';
+import { useAthleteFeedback } from '../hooks/useAthleteFeedback';
 import { useTodayWorkout } from '../hooks/useTodayWorkout';
 import { ROUTES } from '../../../constants/routes';
-import type { MotivoPulo } from '../../../types/AthleteWorkoutToday';
+import type { FeedbackTreinoInput } from '../../../types/AthleteFeedback';
+import type { ExecucaoParcialInput, MotivoPulo } from '../../../types/AthleteWorkoutToday';
 
 export default function AthleteWorkoutPage() {
   const navigate = useNavigate();
-  const { treino, loading, error, fetchTreino, pular, pulando, pularError } = useTodayWorkout();
+  const {
+    treino, loading, error, fetchTreino, pular, pulando, pularError,
+    concluir, concluindo, concluirError, declararParcial, declarandoParcial, parcialError,
+  } = useTodayWorkout();
+  const { enviar: enviarRelato, enviando: enviandoRelato, error: relatoError } = useAthleteFeedback();
   const [dialogAberto, setDialogAberto] = useState(false);
+  const [parcialAberto, setParcialAberto] = useState(false);
+  // Realizado recém-criado pela conclusão: enquanto definido, a tela oferece o relato (A9).
+  const [relatoPara, setRelatoPara] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTreino();
@@ -31,6 +42,29 @@ export default function AthleteWorkoutPage() {
   const confirmarPulo = async (motivo?: MotivoPulo) => {
     await pular(motivo);
     setDialogAberto(false);
+  };
+
+  // Os erros das ações ficam no estado do hook e aparecem na tela; aqui só não deixam a promessa solta.
+  const concluirTreino = async () => {
+    try {
+      const atualizado = await concluir();
+      if (atualizado.treinoRealizadoId) setRelatoPara(atualizado.treinoRealizadoId);
+    } catch { /* concluirError */ }
+  };
+
+  const declarar = async (input: ExecucaoParcialInput) => {
+    try {
+      await declararParcial(input);
+      setParcialAberto(false);
+    } catch { /* parcialError */ }
+  };
+
+  const enviarRelatoDoTreino = async (input: FeedbackTreinoInput) => {
+    if (!relatoPara) return;
+    try {
+      await enviarRelato(relatoPara, input);
+      setRelatoPara(null);
+    } catch { /* relatoError */ }
   };
 
   if (error) {
@@ -73,6 +107,14 @@ export default function AthleteWorkoutPage() {
 
   const profile = buildTodayWorkoutProfile(treino.etapas, { zonaAlvo: treino.zonaAlvo });
   const etapas = [...(treino.etapas ?? [])].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  const concluido = treino.statusTreino === 'REALIZADO' || treino.statusTreino === 'CONCLUIDO';
+  const parcial = treino.statusTreino === 'PARCIAL';
+  // Com uma etapa só não há contagem em (0, 1): o parcial seria 0 (pulo) ou 1 (concluir).
+  const podeParcial = etapas.length !== 1;
+  const abrirParcial = () => {
+    if (etapas.length === 0 && !treino.duracaoMin) void declarar({});
+    else setParcialAberto(true);
+  };
 
   return (
     <Box sx={{ minHeight: '100%', bgcolor: elevation.base, display: 'flex', flexDirection: 'column' }}>
@@ -86,6 +128,16 @@ export default function AthleteWorkoutPage() {
         </Box>
 
         {pularError && <Alert severity="error">Não foi possível registrar o pulo. Tente novamente.</Alert>}
+        {concluirError && <Alert severity="error">{concluirError.message}</Alert>}
+
+        {relatoPara && (
+          <WorkoutReportStep
+            onSubmit={enviarRelatoDoTreino}
+            onSkip={() => setRelatoPara(null)}
+            submitting={enviandoRelato}
+            error={relatoError ? 'Não foi possível salvar. Tente novamente.' : undefined}
+          />
+        )}
 
         {profile && <WorkoutProfile profile={profile} variant="full" />}
 
@@ -117,24 +169,66 @@ export default function AthleteWorkoutPage() {
         </Box>
       </Box>
 
+      {concluido && !relatoPara && (
+        <Box data-testid="workout-today-status" sx={{ borderTop: `1px solid ${surface[700]}`, p: 2 }}>
+          <Typography variant="h6">Treino concluído</Typography>
+        </Box>
+      )}
+
+      {parcial && (
+        <Box data-testid="workout-today-status" role="status" sx={{ borderTop: `1px solid ${surface[700]}`, p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Typography variant="h6">Feito em parte</Typography>
+          <Typography variant="body2" sx={{ color: surface[400] }}>
+            {treino.fracaoExecucao != null
+              ? `Você registrou ${Math.round(treino.fracaoExecucao * 100)}% do treino.`
+              : 'Execução parcial registrada.'}
+          </Typography>
+        </Box>
+      )}
+
       {/* Sticky: em treinos de até 4 etapas as ações cabem sem scroll; acima disso, ficam
           fixas no rodapé enquanto o conteúdo rola por baixo (CA2). */}
-      <Box
-        data-testid="workout-today-actions"
-        sx={{ position: 'sticky', bottom: 0, bgcolor: elevation.base, borderTop: `1px solid ${surface[700]}`, p: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}
-      >
-        <Button
-          variant="contained"
-          fullWidth
-          onClick={registrar}
-          sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 48, fontWeight: 700, borderRadius: radius.lg, '&:hover': { bgcolor: primary[400] } }}
+      {!concluido && !parcial && (
+        <Box
+          data-testid="workout-today-actions"
+          sx={{ position: 'sticky', bottom: 0, bgcolor: elevation.base, borderTop: `1px solid ${surface[700]}`, p: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}
         >
-          Concluí o treino
-        </Button>
-        <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} sx={{ color: surface[400], minHeight: 40 }}>
-          Não vou conseguir hoje
-        </Button>
-      </Box>
+          {parcialAberto ? (
+            <PartialWorkoutPanel
+              totalEtapas={etapas.length}
+              duracaoMin={treino.duracaoMin}
+              onDeclare={declarar}
+              onCancel={() => setParcialAberto(false)}
+              submitting={declarandoParcial}
+              error={parcialError?.message}
+            />
+          ) : (
+            <>
+              <Button
+                variant="contained"
+                fullWidth
+                onClick={concluirTreino}
+                disabled={concluindo}
+                sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 48, fontWeight: 700, borderRadius: radius.lg, '&:hover': { bgcolor: primary[400] } }}
+              >
+                Concluí o treino
+              </Button>
+              {podeParcial && (
+                <Button
+                  variant="outlined" fullWidth onClick={abrirParcial} disabled={declarandoParcial}
+                  sx={{ borderColor: primary[500], color: primary[400], minHeight: 44, fontWeight: 700, borderRadius: radius.lg }}
+                >
+                  Fiz só uma parte
+                </Button>
+              )}
+              {parcialError && !parcialAberto && <Alert severity="error">{parcialError.message}</Alert>}
+              <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} sx={{ color: surface[400], minHeight: 40 }}>
+                Não vou conseguir hoje
+              </Button>
+            </>
+          )}
+        </Box>
+      )}
 
       <SkipWorkoutDialog
         open={dialogAberto}

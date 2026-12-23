@@ -19,7 +19,7 @@ import { ROUTES } from '../../../constants/routes';
 
 export default function ManualTrainingFormPage() {
     const navigate = useNavigate();
-    // Vindo de "Concluí o treino" (modo treino): tipo e duração planejada pré-preenchem o
+    // Vindo do modo treino ("Registrar mesmo assim" no pulo): tipo e duração planejada pré-preenchem o
     // formulário. `state` é `unknown` no tipo do router — validado campo a campo, não confiado.
     const location = useLocation();
     const state = location.state as { tipo?: unknown; duracaoMinutos?: unknown } | null;
