@@ -243,7 +243,7 @@ export function describeWeek(
   const adherence = !adherenceAvailable
     ? INDISPONIVEL_ADESAO
     : week.adherence != null
-      ? `Adesão ${week.adherence}% (${formatCount(week.completed ?? 0)} de ${week.planned})${week.current ? ' · semana em curso' : ''}`
+      ? `Adesão ${week.adherence}%${week.completed != null ? ` (${formatCount(week.completed)} de ${week.planned})` : ''}${week.current ? ' · semana em curso' : ''}`
       : week.current
         ? 'Nada vencido ainda nesta semana'
         : 'Sem plano na semana';

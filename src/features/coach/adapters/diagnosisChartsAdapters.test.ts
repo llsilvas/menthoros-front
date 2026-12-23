@@ -350,6 +350,10 @@ describe('contagem fracionária (execução parcial, D13)', () => {
     expect(describeWeek(semanaCom(2), disponivel).adherence).toBe('Adesão 38% (2 de 4)');
   });
 
+  it('tooltip da semana sem contagem de realizados: omite o "X de N" em vez de mostrar "0 de 4"', () => {
+    expect(describeWeek({ ...semanaCom(2), completed: null }, disponivel).adherence).toBe('Adesão 38%');
+  });
+
   it('tile de aderência: "1,5 de 4 treinos planejados"; inteiro: "2 de 4"', () => {
     const janela = buildAdherenceWindowFromAderencia4Semanas({ realizado: 1.5, planejado: 4, percentual: 38 });
     expect(buildAdherenceTile(janela, true, null).delta).toBe('1,5 de 4 treinos planejados');
