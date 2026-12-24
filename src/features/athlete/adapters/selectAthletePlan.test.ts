@@ -61,4 +61,9 @@ describe('selectAthletePlan', () => {
     expect(selectAthletePlan(p, '2026-07-03')?.id).toBe('p1');
     expect(selectAthletePlan(p, '2026-07-09')?.id).toBe('p1');
   });
+
+  it('3.13: plano único da 2.15 (semana do hoje do atleta) passa intacto mesmo com o aparelho já na semana seguinte', () => {
+    const corrente = { ...plano('p-corrente', '2026-12-14', '2026-12-20'), hoje: '2026-12-19' };
+    expect(selectAthletePlan(corrente, '2026-12-21')).toBe(corrente);
+  });
 });
