@@ -261,10 +261,10 @@ export default function CoachAthletesPage() {
       // devolve o `message` do servidor quando falta `code`.
       if (falha?.status === 409 && falha.body?.code === 'ATLETA_JA_VINCULADO') {
         setErroAcao(`${actionTarget.nome} já tem conta de acesso. Peça para entrar pelo login; um novo convite não é necessário.`);
+      } else if (falha?.status === 422) {
+        setErroAcao(`${actionTarget.nome} não tem e-mail cadastrado. Edite o atleta, informe o e-mail e envie o convite de novo.`);
       } else {
-        setErroAcao(falha?.status === 422
-          ? `${actionTarget.nome} não tem e-mail cadastrado. Edite o atleta, informe o e-mail e envie o convite de novo.`
-          : 'Não foi possível enviar o convite.');
+        setErroAcao('Não foi possível enviar o convite.');
       }
       closeAction();
     } finally {
