@@ -29,13 +29,18 @@ function DiaDot({ dia }: { dia: DiaOverview }) {
     miolo = <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dia.color ?? surface[600] }} />;
   } else if (dia.status === 'pulado') {
     miolo = <Box sx={{ width: 10, height: 2, borderRadius: 1, bgcolor: surface[600] }} />;
+  } else if (dia.status === 'sem_registro') {
+    // Sem declaração: anel tracejado, para não se confundir com o pulo que o atleta avisou.
+    sx = { ...base, border: `1px dashed ${surface[600]}` };
+    miolo = null;
   } else if (dia.status === 'descanso') {
     miolo = <Box sx={{ width: 10, height: 2, borderRadius: 1, bgcolor: surface[700] }} />;
   } else {
     miolo = <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dia.color ?? surface[600] }} />;
   }
   return (
-    <Box data-testid="home-week-day" data-status={dia.status} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
+    <Box data-testid="home-week-day" data-status={dia.status} role={dia.rotulo ? 'img' : undefined}
+      aria-label={dia.rotulo ? `${format(dia.date, 'EEEE', { locale: ptBR })}: ${dia.rotulo}` : undefined} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
       <Typography variant="caption" sx={{ color: dia.status === 'hoje' ? primary[500] : surface[500], fontWeight: dia.status === 'hoje' ? 600 : 400 }}>
         {letra}
       </Typography>

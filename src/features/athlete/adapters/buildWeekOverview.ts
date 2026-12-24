@@ -4,7 +4,7 @@ import type { TreinoPlanejado } from '../../../types/TreinoPlanejado';
 import type { TreinoRealizadoDto } from '../../../types/TreinoManual';
 import { workoutTypeColor } from '../../../theme/activeTheme';
 import { weekDatesFromInicio } from './buildWeekAgenda';
-import { statusDoDia as statusBase, type DayStatus } from './dayStatus';
+import { rotuloDoStatus, statusDoDia as statusBase, type DayStatus } from './dayStatus';
 import type { ProximaProva } from './provasAdapter';
 
 export type DiaStatus = DayStatus | 'hoje';
@@ -15,6 +15,8 @@ export interface DiaOverview {
   status: DiaStatus;
   /** Cor do tipo de treino pelo enum do backend (`workoutTypeColor`), `null` em dia sem treino. */
   color: string | null;
+  /** "pulado · dor", "pulado" ou "sem registro" num PERDIDO; `null` nos demais. */
+  rotulo?: string | null;
 }
 
 export interface WeekOverview {
@@ -62,6 +64,7 @@ export function buildWeekOverview({ plano, treinos, streak, proximaProva, hoje =
       date, iso,
       status: statusDoDia(treino, date, hoje),
       color: treino ? workoutTypeColor(treino.tipoTreino) : null,
+      rotulo: treino ? rotuloDoStatus(treino) : null,
     };
   });
 

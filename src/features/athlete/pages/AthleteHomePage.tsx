@@ -307,9 +307,10 @@ export default function AthleteHomePage() {
         />
       )}
 
-      {todayState === 'PULADO' && (
+      {(todayState === 'PULADO' || todayState === 'SEM_REGISTRO') && (
         <TodaySkippedCard
           motivoPulo={home?.proximoTreino?.motivoPulo}
+          semRegistro={todayState === 'SEM_REGISTRO'}
           onRegister={() => navigate(ROUTES.ATHLETE_TRAINING_LOG)}
         />
       )}

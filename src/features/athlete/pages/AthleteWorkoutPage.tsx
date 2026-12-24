@@ -100,7 +100,7 @@ export default function AthleteWorkoutPage() {
   if (treino.statusTreino === 'PERDIDO') {
     return (
       <Box sx={{ p: 2 }}>
-        <TodaySkippedCard motivoPulo={treino.motivoPulo} onRegister={registrar} />
+        <TodaySkippedCard motivoPulo={treino.motivoPulo} semRegistro={!treino.puladoEm} onRegister={registrar} />
       </Box>
     );
   }

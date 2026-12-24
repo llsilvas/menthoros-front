@@ -110,3 +110,50 @@ test.describe('Atleta — Plano da semana', () => {
     await expect(botao).toHaveAttribute('aria-expanded', 'false')
   })
 })
+
+/**
+ * Declaração de pulo pela agenda (fix-weekly-close-jump-reason, 3.10): o atleta declara o pulo de
+ * ontem com motivo pela linha expandida e a linha passa a "pulado · dor". `plano.hoje` fixa o hoje
+ * do atleta, então o teste não depende do dia da semana do runner.
+ */
+test.describe('Atleta — declarar pulo pela agenda', () => {
+  test('declara o pulo de ontem com DOR e a linha mostra "pulado · dor"', async ({ page }) => {
+    await autenticarComPkce(page, { roles: ['ATLETA'] })
+    let declarado = false
+    const ontem = (estado: Record<string, unknown>) => ({
+      id: 't-ontem', tipoTreino: 'FACIL', distanciaKm: 8, dataTreino: '2026-12-18', descricao: 'Trote leve',
+      duracaoMin: '00:45:00', diaSemana: 'SEXTA', ...estado,
+    })
+    const plano = () => ({
+      id: 'p1', atletaId: 'atleta-uuid', semanaInicio: '2026-12-14', semanaFim: '2026-12-20', hoje: '2026-12-19',
+      volumePlanejadoKm: 8, volumeRealizadoKm: 0, volumeAlvoKm: 8, status: 'EM_ANDAMENTO',
+      treinosPlanejados: [ontem(declarado
+        ? { statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: '2026-12-19T09:00:00' }
+        : { statusTreino: 'PENDENTE' })],
+    })
+    let corpo: unknown = null
+    await page.route('**/api/**', (route) => {
+      const objeto = /\/me\/home|\/me\/readiness|\/onboarding|\/calibracao|intervals-icu|\/checkins\//.test(route.request().url())
+      route.fulfill({ status: 200, contentType: 'application/json', body: objeto ? '{}' : '[]' })
+    })
+    await page.route('**/api/v1/users/me**', (route) => route.fulfill(json(ME)))
+    await page.route('**/api/v1/planos/atleta-uuid**', (route) => route.fulfill(json(plano())))
+    await page.route('**/api/v1/atletas/me/treinos/t-ontem/pular', (route) => {
+      corpo = route.request().postDataJSON()
+      declarado = true
+      route.fulfill(json(ontem({ statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: '2026-12-19T09:00:00' })))
+    })
+
+    await page.goto(PLAN_URL)
+    await page.getByTestId('week-agenda').waitFor()
+    const linha = page.getByTestId('week-agenda-row').nth(4) // sexta, 18/12
+    await linha.getByRole('button').first().click()
+    await linha.getByRole('button', { name: /pulei este treino/i }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: /^dor$/i }).click()
+    await dialog.getByRole('button', { name: /confirmar/i }).click()
+
+    await expect(linha.getByTestId('dia-rotulo-pulo')).toHaveText('pulado · dor')
+    expect(corpo).toEqual({ motivo: 'DOR' })
+  })
+})

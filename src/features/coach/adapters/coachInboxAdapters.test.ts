@@ -608,6 +608,8 @@ describe('buildRowContext', () => {
   });
 
   it('outros motivos dizem a idade do sinal, nunca "dias sem treino"', () => {
+    expect(buildRowContext(undefined, sinal({ reason: 'PULO_DOR', recencyDays: 1, recencyKind: 'signal' }), HOJE).texto)
+      .toBe('Pulo por dor · sinal há 1 dia');
     expect(buildRowContext(undefined, sinal({ reason: 'SOBRECARGA', recencyDays: 2, recencyKind: 'signal', severity: 'MEDIA' }), HOJE))
       .toEqual({ texto: 'Sobrecarga · sinal há 2 dias', tom: 'warning' });
     expect(buildRowContext(undefined, sinal({ recencyDays: null }), HOJE).texto).toBe('Inatividade');

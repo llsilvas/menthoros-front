@@ -19,6 +19,11 @@ export function AdherenceBlock({ reading }: AdherenceBlockProps) {
         </Typography>
         <Typography variant="body2" sx={{ color: surface[400] }}>treinos feitos · {reading.percentual}%</Typography>
       </Box>
+      {reading.pulosDeclarados > 0 && (
+        <Typography variant="caption" data-testid="progress-adherence-skips" sx={{ color: surface[400] }}>
+          {reading.pulosDeclarados === 1 ? '1 pulo declarado' : `${reading.pulosDeclarados} pulos declarados`}
+        </Typography>
+      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1, alignItems: 'end' }}>
         {reading.semanas.map((s) => {
           const pct = s.planejado > 0 ? (s.realizado / s.planejado) * 100 : 0;

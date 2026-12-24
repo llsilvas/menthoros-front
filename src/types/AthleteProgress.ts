@@ -34,6 +34,8 @@ export interface AthleteAderencia {
   /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   totalRealizado: number;
   percentual: number;
+  /** Pulos declarados pelo atleta na semana; contexto, fora do percentual. Ausente em API antiga. */
+  declaredSkips?: number;
 }
 
 /** Janela de tempo pro cálculo de melhores esforços — mesma sintaxe de curva do intervals.icu. */

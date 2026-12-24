@@ -16,7 +16,7 @@ const plano: PlanoSemanal = {
   volumePlanejadoKm: 42, volumeRealizadoKm: 14.5, volumeAlvoKm: 42, status: 'ATIVO',
   treinosPlanejados: [
     treino({ tipoTreino: 'FACIL', distanciaKm: 8, duracaoMin: 45, dataTreino: '2026-08-24', statusTreino: 'REALIZADO', descricao: 'Trote', zonaAlvo: 'Z2' }),
-    treino({ tipoTreino: 'INTERVALADO', duracaoMin: '50 min', dataTreino: '2026-08-25', statusTreino: 'PERDIDO', ritmoAlvo: '5:00 min/km', etapas: [{ tipoEtapa: 'AQUECIMENTO', duracaoMin: 10 }] }),
+    treino({ tipoTreino: 'INTERVALADO', duracaoMin: '50 min', dataTreino: '2026-08-25', statusTreino: 'PERDIDO', puladoEm: '2026-08-25T07:00:00', ritmoAlvo: '5:00 min/km', etapas: [{ tipoEtapa: 'AQUECIMENTO', duracaoMin: 10 }] }),
     treino({ tipoTreino: 'FACIL', duracaoMin: 45, dataTreino: '2026-08-26', statusTreino: { value: 'PENDENTE', label: 'Pendente' } }),
     treino({ tipoTreino: 'LONGO', distanciaKm: 15, duracaoMin: 90, dataTreino: '2026-08-29', statusTreino: 'PENDENTE' }),
   ],
@@ -105,5 +105,48 @@ describe('buildWeekAgenda', () => {
     const dias = weekDatesFromInicio('2026-08-24');
     expect(dias[0].getDate()).toBe(24);
     expect(dias[6].getDate()).toBe(30);
+  });
+});
+
+describe('buildWeekAgenda — entrada de declaração (3.12, A6)', () => {
+  // Semana 14–20/12; treino PENDENTE no sábado (19) e PERDIDO sem registro na sexta (18).
+  const semana: PlanoSemanal = {
+    atletaId: 'a1', semanaInicio: '2026-12-14', semanaFim: '2026-12-20',
+    volumePlanejadoKm: 20, volumeRealizadoKm: 0, volumeAlvoKm: 20, status: 'ATIVO',
+    treinosPlanejados: [
+      treino({ id: 't-sex', tipoTreino: 'FACIL', dataTreino: '2026-12-18', statusTreino: 'PERDIDO' }),
+      treino({ id: 't-sab', tipoTreino: 'LONGO', dataTreino: '2026-12-19', statusTreino: 'PENDENTE' }),
+      treino({ id: 't-dom', tipoTreino: 'FACIL', dataTreino: '2026-12-20', statusTreino: 'PENDENTE' }),
+    ],
+  };
+  const declaravel = (p: PlanoSemanal, hoje?: Date) =>
+    buildWeekAgenda(p, hoje).dias.filter((d) => d.podeDeclararPulo).map((d) => d.iso);
+
+  it('aparelho na segunda e plano.hoje no domingo: oferece nos dias passados da semana', () => {
+    expect(declaravel({ ...semana, hoje: '2026-12-20' }, new Date(2026, 11, 21))).toEqual(['2026-12-18', '2026-12-19']);
+  });
+
+  it('aparelho no domingo e plano.hoje na segunda: semana fechada, não oferece', () => {
+    expect(declaravel({ ...semana, hoje: '2026-12-21' }, new Date(2026, 11, 20))).toEqual([]);
+  });
+
+  it('sem plano.hoje: usa a data do aparelho, como antes', () => {
+    expect(declaravel(semana, new Date(2026, 11, 20))).toEqual(['2026-12-18', '2026-12-19']);
+    expect(declaravel(semana, new Date(2026, 11, 21))).toEqual([]);
+  });
+
+  it('plano.hoje também decide o status do dia e o "hoje" da linha', () => {
+    const agenda = buildWeekAgenda({ ...semana, hoje: '2026-12-19' }, new Date(2026, 11, 21));
+    expect(agenda.dias.find((d) => d.isToday)?.iso).toBe('2026-12-19');
+    expect(agenda.dias.find((d) => d.iso === '2026-12-20')?.status).toBe('futuro');
+  });
+
+  it('não oferece em treino concluído nem já declarado', () => {
+    const p: PlanoSemanal = { ...semana, hoje: '2026-12-20', treinosPlanejados: [
+      treino({ id: 'a', tipoTreino: 'FACIL', dataTreino: '2026-12-15', statusTreino: 'REALIZADO' }),
+      treino({ id: 'b', tipoTreino: 'FACIL', dataTreino: '2026-12-16', statusTreino: 'PERDIDO', puladoEm: '2026-12-16T07:00:00' }),
+      treino({ id: 'c', tipoTreino: 'FACIL', dataTreino: '2026-12-17', statusTreino: 'PARCIAL' }),
+    ] };
+    expect(declaravel(p)).toEqual([]);
   });
 });

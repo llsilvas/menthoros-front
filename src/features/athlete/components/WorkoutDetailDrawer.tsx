@@ -21,6 +21,8 @@ export interface WorkoutDetailDrawerProps {
   dia: AgendaDay | null;
   onClose: () => void;
   onRegister: () => void;
+  /** Dia passado da semana aberta: abre a declaração de pulo (A6). */
+  onDeclareSkip?: (dia: AgendaDay) => void;
 }
 
 /**
@@ -28,7 +30,7 @@ export interface WorkoutDetailDrawerProps {
  * que o coach vê no `DetalheTreinoDialog`. O índice das repetições é derivado por
  * `indexarRepeticoes` — o contrato não o envia e o backend persiste a série já expandida.
  */
-export function WorkoutDetailDrawer({ dia, onClose, onRegister }: WorkoutDetailDrawerProps) {
+export function WorkoutDetailDrawer({ dia, onClose, onRegister, onDeclareSkip }: WorkoutDetailDrawerProps) {
   const treino = dia?.workout?.treino ?? null;
   const etapas = useMemo(() => [...(treino?.etapas ?? [])].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0)), [treino]);
   // Mesmo caminho do hero da Home — uma regra, duas telas.
@@ -104,6 +106,12 @@ export function WorkoutDetailDrawer({ dia, onClose, onRegister }: WorkoutDetailD
               </Box>
             ))}
           </Box>
+
+          {dia.podeDeclararPulo && onDeclareSkip && (
+            <Button variant="outlined" fullWidth onClick={() => onDeclareSkip(dia)} sx={{ borderColor: surface[600], color: surface[200], minHeight: 48 }}>
+              Pulei este treino
+            </Button>
+          )}
 
           {treinoRealizadoId && <ShareWorkoutButton treinoRealizadoId={treinoRealizadoId} onClick={onClose} />}
 

@@ -17,6 +17,10 @@ export interface TreinoPlanejado {
   dataTreino?: string;
   etapas?: EtapaTreino[];
   statusTreino?: string | { value: string; label: string; description?: string; color?: string };
+  /** Motivo do pulo declarado; pode faltar mesmo com o pulo declarado. */
+  motivoPulo?: string | null;
+  /** Carimbo da declaração de pulo: `PERDIDO` com ele é "pulado", sem ele é "sem registro". */
+  puladoEm?: string | null;
   tssPlanejado?: number; // Training Stress Score
   intensidadePlanejada?: number; // Ex: 0.7, 1.15
   justificativaIa?: string; // Justificativa gerada pela IA

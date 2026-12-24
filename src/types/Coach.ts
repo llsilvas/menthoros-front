@@ -146,7 +146,8 @@ export type AttentionReason =
     | 'PROVA_ATLETA'
     | 'DOR_RECORRENTE'
     | 'LESAO_REPORTADA'
-    | 'LIBERACAO_SOLICITADA';
+    | 'LIBERACAO_SOLICITADA'
+    | 'PULO_DOR';
 
 export type ExplanationConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
 
