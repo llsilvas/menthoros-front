@@ -189,7 +189,7 @@ describe('AthleteWorkoutPage', () => {
 
   it('"Não vou conseguir hoje" abre confirmação com motivo opcional e pula', async () => {
     mock();
-    pular.mockResolvedValue({ ...TREINO, statusTreino: 'PERDIDO', motivoPulo: 'DOR' });
+    pular.mockResolvedValue({ ...TREINO, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: '2026-08-27T07:00:00' });
     renderPage();
 
     await userEvent.click(screen.getByRole('button', { name: /não vou conseguir hoje/i }));
@@ -202,7 +202,7 @@ describe('AthleteWorkoutPage', () => {
 
   it('pular sem escolher motivo chama a ação sem argumento', async () => {
     mock();
-    pular.mockResolvedValue({ ...TREINO, statusTreino: 'PERDIDO' });
+    pular.mockResolvedValue({ ...TREINO, statusTreino: 'PERDIDO', puladoEm: '2026-08-27T07:00:00' });
     renderPage();
 
     await userEvent.click(screen.getByRole('button', { name: /não vou conseguir hoje/i }));
@@ -213,11 +213,20 @@ describe('AthleteWorkoutPage', () => {
   });
 
   it('treino já pulado: estado de pulo, sem etapas nem "Concluí o treino" (N3)', () => {
-    mock({ treino: { ...TREINO, statusTreino: 'PERDIDO', motivoPulo: 'DOR' } });
+    mock({ treino: { ...TREINO, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: '2026-08-27T07:00:00' } });
     renderPage();
     expect(screen.getByText(/hoje você pulou/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /concluí o treino/i })).toBeNull();
     expect(screen.getByRole('button', { name: /registrar mesmo assim/i })).toBeInTheDocument();
+  });
+
+  it('3.11/E7: PERDIDO de hoje sem puladoEm (encerramento) mostra "sem registro" com a ação de registrar', () => {
+    mock({ treino: { ...TREINO, statusTreino: 'PERDIDO' } });
+    renderPage();
+    expect(screen.getByText(/sem registro/i)).toBeInTheDocument();
+    expect(screen.queryByText(/hoje você pulou/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /concluí o treino/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /registrar treino/i })).toBeInTheDocument();
   });
 
   it('sem treino planejado hoje: estado vazio; "Registrar treino" abre o registro manual avulso (A4)', async () => {

@@ -16,7 +16,7 @@ const plano: PlanoSemanal = {
   volumePlanejadoKm: 42, volumeRealizadoKm: 14.5, volumeAlvoKm: 42, status: 'ATIVO',
   treinosPlanejados: [
     treino({ tipoTreino: 'FACIL', distanciaKm: 8, duracaoMin: 45, dataTreino: '2026-08-24', statusTreino: 'REALIZADO', descricao: 'Trote', zonaAlvo: 'Z2' }),
-    treino({ tipoTreino: 'INTERVALADO', duracaoMin: '50 min', dataTreino: '2026-08-25', statusTreino: 'PERDIDO', ritmoAlvo: '5:00 min/km', etapas: [{ tipoEtapa: 'AQUECIMENTO', duracaoMin: 10 }] }),
+    treino({ tipoTreino: 'INTERVALADO', duracaoMin: '50 min', dataTreino: '2026-08-25', statusTreino: 'PERDIDO', puladoEm: '2026-08-25T07:00:00', ritmoAlvo: '5:00 min/km', etapas: [{ tipoEtapa: 'AQUECIMENTO', duracaoMin: 10 }] }),
     treino({ tipoTreino: 'FACIL', duracaoMin: 45, dataTreino: '2026-08-26', statusTreino: { value: 'PENDENTE', label: 'Pendente' } }),
     treino({ tipoTreino: 'LONGO', distanciaKm: 15, duracaoMin: 90, dataTreino: '2026-08-29', statusTreino: 'PENDENTE' }),
   ],

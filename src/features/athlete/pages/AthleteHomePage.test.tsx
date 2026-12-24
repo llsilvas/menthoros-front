@@ -264,12 +264,24 @@ describe('AthleteHomePage', () => {
     it('planejado de hoje pulado: "Hoje você pulou" no lugar do hero', () => {
       mockHome({ home: {
         hoje: HOJE_ISO,
-        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO', motivoPulo: 'DOR' },
+        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${HOJE_ISO}T07:00:00` },
         metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' },
       } });
       renderPage();
       expect(screen.getByText(/hoje você pulou/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /registrar mesmo assim/i })).toBeInTheDocument();
+    });
+
+    it('3.11/E7: planejado de hoje PERDIDO sem puladoEm: hero "sem registro", não vazio nem "Hoje você pulou"', () => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO' },
+        metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' },
+      } });
+      renderPage();
+      expect(screen.getByText(/sem registro/i)).toBeInTheDocument();
+      expect(screen.queryByText(/hoje você pulou/i)).toBeNull();
+      expect(screen.getByRole('button', { name: /registrar treino/i })).toBeInTheDocument();
     });
 
     it('sem treino hoje mas com próximo treino futuro (janela de 14 dias): mostra "Descanso", não o treino futuro rotulado como hoje', () => {

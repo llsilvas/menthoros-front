@@ -20,6 +20,8 @@ export interface AthleteProximoTreino {
   /** Status de execução do planejado — PERDIDO + motivoPulo é o estado "pulado" (D1). */
   statusTreino?: string;
   motivoPulo?: string;
+  /** Carimbo da declaração de pulo; `PERDIDO` sem ele é "sem registro" (R12). */
+  puladoEm?: string;
 }
 
 export interface AthleteMetricasChave {

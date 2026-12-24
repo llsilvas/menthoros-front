@@ -13,6 +13,7 @@ import { primary, surface, semantic } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
 import type { AgendaDay } from '../adapters/buildWeekAgenda';
 import { formatKm } from '../../../utils/formatKm';
+import { rotuloDoStatus } from '../adapters/dayStatus';
 
 export interface WeekAgendaRowProps {
   dia: AgendaDay;
@@ -47,7 +48,7 @@ function metaLinhaProva(dia: AgendaDay): string {
 
 function StatusIcon({ status }: { status: AgendaDay['status'] }) {
   if (status === 'concluido') return <DoneIcon sx={{ fontSize: 20, color: semantic.success[500] }} />;
-  if (status === 'pulado') return <SkippedIcon sx={{ fontSize: 20, color: surface[600] }} />;
+  if (status === 'pulado' || status === 'sem_registro') return <SkippedIcon sx={{ fontSize: 20, color: surface[600] }} />;
   return <ChevronIcon sx={{ fontSize: 20, color: surface[600] }} />;
 }
 
@@ -125,6 +126,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
               {isProva
                 ? metaLinhaProva(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinhaProva(dia)}</Typography>
                 : metaLinha(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinha(dia)}</Typography>}
+              {rotuloDoStatus(w.treino) && (
+                <Typography data-testid="dia-rotulo-pulo" variant="caption" sx={{ color: surface[400] }}>
+                  {rotuloDoStatus(w.treino)}
+                </Typography>
+              )}
               {dia.emRevisao && (
                 <Typography data-testid="dia-em-ajuste" variant="caption" sx={{ color: surface[400] }}>
                   Outro treino deste dia está em ajuste
