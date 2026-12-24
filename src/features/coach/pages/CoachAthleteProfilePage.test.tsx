@@ -1,7 +1,7 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import CoachAthleteProfilePage from './CoachAthleteProfilePage';
 import { SugestaoService } from '../../../api/services/SugestaoService';
 import * as useAthleteProfileModule from '../../../hooks/useAthleteProfile';
@@ -78,11 +78,13 @@ function mockHook(overrides: Partial<ReturnType<typeof useAthleteProfileModule.u
     });
 }
 
-function renderPage(atletaId = 'uuid-1') {
+function renderPage(atletaId = 'uuid-1', contexto?: Record<string, unknown>) {
     return render(
         <MemoryRouter initialEntries={[`/coach/athletes/${atletaId}`]}>
             <Routes>
-                <Route path="/coach/athletes/:atletaId" element={<CoachAthleteProfilePage />} />
+                <Route element={<Outlet context={contexto} />}>
+                    <Route path="/coach/athletes/:atletaId" element={<CoachAthleteProfilePage />} />
+                </Route>
                 <Route path="/coach/athletes/:atletaId/onboarding" element={<div>Onboarding</div>} />
                 <Route path="/coach/athletes" element={<div>Roster</div>} />
                 <Route path="/coach/inbox" element={<div>Inbox</div>} />
@@ -148,13 +150,17 @@ describe('CoachAthleteProfilePage', () => {
         const fetchProfile = vi.fn();
         const { fetchRaces } = mockRaces([], []);
         mockHook({ profile: STUB_PROFILE, fetchProfile });
-        renderPage();
+        const layout = { reviewFetchPendentes: vi.fn(), refetchQueue: vi.fn() };
+        renderPage('uuid-1', layout);
 
         await userEvent.click(screen.getByRole('button', { name: 'Gerenciar provas' }));
         await userEvent.click(screen.getByRole('button', { name: 'dialogo-provas uuid-1' }));
 
         expect(fetchProfile).toHaveBeenCalled();
         expect(fetchRaces).toHaveBeenCalled();
+        // a mudança pode reabrir o plano: fila e revisão do layout só carregam na montagem
+        expect(layout.reviewFetchPendentes).toHaveBeenCalled();
+        expect(layout.refetchQueue).toHaveBeenCalled();
     });
 
     it('exibe nome e nível do atleta após carregar', () => {

@@ -376,7 +376,14 @@ export default function CoachAthleteProfilePage() {
                     open
                     atletaId={atletaId}
                     atletaNome={profile?.nomeAtleta ?? ''}
-                    onClose={() => { setProvasOpen(false); void fetchProfile(); void fetchRaces(); }}
+                    onClose={() => {
+                        setProvasOpen(false);
+                        void fetchProfile();
+                        void fetchRaces();
+                        // A prova pode reabrir o plano; o layout só carrega fila e revisão na montagem.
+                        void layoutContext?.reviewFetchPendentes?.();
+                        void layoutContext?.refetchQueue?.();
+                    }}
                 />
             )}
 

@@ -35,4 +35,10 @@ describe('ProvaFormDialog — payload', () => {
         expect(payload.tempoObjetivo).toBe('03:30:00');
         expect(payload.distanciaKm).toBe(42.195);
     });
+
+    it('tempo realizado sem segundos vai como HH:mm:ss', async () => {
+        const payload = await salvar(() => {}, { ...MARATONA, foiRealizada: true, tempoRealizado: '03:40' });
+
+        expect(payload.tempoRealizado).toBe('03:40:00');
+    });
 });

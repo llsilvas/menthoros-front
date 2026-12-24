@@ -97,7 +97,8 @@ const ProvasDialog: React.FC<ProvasDialogProps> = ({ open, onClose, atletaId, at
             ? `Tem certeza que deseja excluir a prova "${nomeProva}"?`
             : `Tem certeza que deseja cancelar a prova "${nomeProva}"? Ela fica no histórico como cancelada.`;
         if (window.confirm(pergunta)) {
-            await deleteProva(atletaId, provaId);
+            // A recusa já aparece no alerta do diálogo (estado `error` do hook).
+            await deleteProva(atletaId, provaId).catch(() => undefined);
         }
     };
 
