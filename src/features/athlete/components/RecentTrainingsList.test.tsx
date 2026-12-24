@@ -37,6 +37,15 @@ describe('RecentTrainingsList', () => {
             expect(screen.getByText('Vinculada ao treino planejado')).toBeInTheDocument();
         });
 
+        it('vinculada com data malformada ou tipo sem rótulo cai no texto genérico sem quebrar a lista', () => {
+            render(<RecentTrainingsList treinos={[
+                { ...TREINO, planLink: { state: 'LINKED', plannedDate: '', plannedType: 'CONTINUO' } },
+                { ...TREINO, id: 't2', planLink: { state: 'LINKED', plannedDate: '2026-11-03', plannedType: 'NOVO_TIPO' as never } },
+            ]} />);
+            expect(screen.getAllByText('Vinculada ao treino planejado')).toHaveLength(2);
+            expect(screen.queryByText(/NOVO_TIPO/)).not.toBeInTheDocument();
+        });
+
         it('não vinculada mostra o estado e a orientação ao treinador, sem botão (A2, A8)', () => {
             render(<RecentTrainingsList treinos={[{ ...TREINO, planLink: { state: 'UNLINKED' } }]} />);
             expect(screen.getByText('Não vinculada ao treino planejado do dia')).toBeInTheDocument();

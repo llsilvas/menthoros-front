@@ -1,5 +1,5 @@
 import { Box, Chip, Typography } from '@mui/material';
-import { format, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { PlanLinkDto, TreinoRealizadoDto } from '../../../types/TreinoManual';
 import { TIPO_TREINO_LABELS } from '../../../types/TreinoManual';
@@ -111,8 +111,11 @@ function PlanLinkLine({ link }: { link: PlanLinkDto }) {
             </Box>
         );
     }
-    const texto = link.plannedDate && link.plannedType
-        ? `Treino planejado: ${TIPO_TREINO_LABELS[link.plannedType] ?? link.plannedType} · ${format(parseISO(link.plannedDate), "d 'de' MMM", { locale: ptBR })}`
+    // Data malformada ou tipo sem rótulo não podem derrubar a lista nem mostrar o enum cru.
+    const data = link.plannedDate ? parseISO(link.plannedDate) : null;
+    const rotulo = link.plannedType ? TIPO_TREINO_LABELS[link.plannedType] : undefined;
+    const texto = data && isValid(data) && rotulo
+        ? `Treino planejado: ${rotulo} · ${format(data, "d 'de' MMM", { locale: ptBR })}`
         : 'Vinculada ao treino planejado';
     return (
         <Typography sx={{ color: surface[200], fontSize: '0.8rem', fontWeight: 600 }}>
