@@ -44,7 +44,15 @@ describe('useAnaliseTreinoRealizado', () => {
         expect(AnaliseService.getAnaliseTreino).not.toHaveBeenCalled();
     });
 
-    it('FAILED → erro', async () => {
+    it('FAILED com desfecho → falhou, com os dados (3.3)', async () => {
+        responde({ ...ANALISE, status: 'FAILED', atletaDesfecho: 'FALHA' });
+        const { result } = renderHook(() => useAnaliseTreinoRealizado('tr-1', true));
+
+        await waitFor(() => expect(result.current.status).toBe('falhou'));
+        expect(result.current.data?.atletaDesfecho).toBe('FALHA');
+    });
+
+    it('FAILED sem desfecho (análise anterior, N2) → erro, como hoje', async () => {
         responde({ ...ANALISE, status: 'FAILED' });
         const { result } = renderHook(() => useAnaliseTreinoRealizado('tr-1', true));
 
@@ -106,6 +114,18 @@ describe('useAnaliseTreinoRealizado', () => {
 
             expect(result.current.status).toBe('indisponivel');
             expect(AnaliseService.getAnaliseTreino).toHaveBeenCalledTimes(MAX_CONSULTAS);
+        });
+
+        it('fora da janela → status próprio na primeira resposta, sem polling (3.7)', async () => {
+            responde({ treinoRealizadoId: 'tr-1', atletaDesfecho: 'FORA_DA_JANELA' } as AnaliseWorkout);
+            const { result } = renderHook(() => useAnaliseTreinoRealizado('tr-1', true));
+            await avanca(0);
+            expect(result.current.status).toBe('foraDaJanela');
+
+            await avanca(INTERVALO_MS * MAX_CONSULTAS);
+
+            expect(result.current.status).toBe('foraDaJanela');
+            expect(AnaliseService.getAnaliseTreino).toHaveBeenCalledTimes(1);
         });
 
         it('desmontar interrompe o polling', async () => {

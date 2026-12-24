@@ -169,4 +169,39 @@ test.describe('Coach — execução do treino realizado', () => {
     await expect(dialog(page).getByText('A análise da IA depende do RPE do atleta')).toBeVisible()
     expect(rotas.chamadasAnalise).toBe(0)
   })
+
+  // fix-analysis-block-reason, 3.9: o desfecho do bloco do atleta no vocabulário do treinador (Q3, A8, A13, A14).
+  const casos: Array<[string, unknown, string[]]> = [
+    ['bloqueado pelo validador', { ...ANALISE, atletaDesfecho: 'BLOQUEADO', atletaBloqueadoMotivo: 'NUMERO_INVENTADO' },
+      ['Retorno ao atleta bloqueado (motivo: NUMERO_INVENTADO)']],
+    ['retida pelo classificador', { ...ANALISE, atletaDesfecho: 'BLOQUEADO', atletaBloqueadoMotivo: 'PRESCRICAO_CLASSIFICADOR', atletaMensagemRetida: true },
+      ['Retorno ao atleta bloqueado (motivo: PRESCRICAO_CLASSIFICADOR)', 'Mensagem ao atleta retida por sugerir mudança de plano']],
+    ['vazio', { ...ANALISE, atletaDesfecho: 'VAZIO' }, ['A IA não gerou retorno ao atleta neste treino (vazio)']],
+    ['falha do bloco', { ...ANALISE, atletaDesfecho: 'FALHA' }, ['Falha ao gerar o retorno ao atleta neste treino']],
+    ['análise que falhou', { ...ANALISE, status: 'FAILED', atletaDesfecho: 'FALHA' }, ['Análise da IA falhou neste treino']],
+  ]
+  for (const [nome, analise, textos] of casos) {
+    test(`desfecho ${nome}: o banner diz o que houve com o retorno ao atleta`, async ({ page }) => {
+      const rotas: Rotas = { analise, chamadasAnalise: 0 }
+      await mockarComum(page, rotas)
+      await abrirPlanosPeloRoster(page, 7)
+
+      await page.getByRole('button', { name: 'Ver realizado' }).click()
+
+      for (const texto of textos) await expect(dialog(page).getByText(texto)).toBeVisible()
+      await expect(dialog(page).getByText('Nenhum retorno foi enviado ao atleta neste treino')).toHaveCount(0)
+    })
+  }
+
+  test('fora da janela: "Fora da janela de análise" na primeira consulta, sem polling', async ({ page }) => {
+    const rotas: Rotas = { analise: { treinoRealizadoId: REALIZADO_ID, atletaDesfecho: 'FORA_DA_JANELA' }, chamadasAnalise: 0 }
+    await mockarComum(page, rotas)
+    await abrirPlanosPeloRoster(page, 7)
+
+    await page.getByRole('button', { name: 'Ver realizado' }).click()
+
+    await expect(dialog(page).getByText('Fora da janela de análise')).toBeVisible()
+    await expect(dialog(page).getByText(/indisponível|em andamento/)).toHaveCount(0)
+    expect(rotas.chamadasAnalise).toBe(1)
+  })
 })

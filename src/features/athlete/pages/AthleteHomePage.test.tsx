@@ -138,7 +138,7 @@ describe('AthleteHomePage', () => {
       fetchStatus: vi.fn().mockResolvedValue(undefined), dismissJustExited: vi.fn(),
     });
     vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
-      analysis: null, status: 'idle', error: null, loading: false,
+      analysis: null, status: 'idle', error: null, loading: false, recarregar: vi.fn(),
     });
   });
   afterEach(() => vi.useRealTimers());
@@ -200,7 +200,8 @@ describe('AthleteHomePage', () => {
       expect(screen.queryByRole('button', { name: /registrar treino/i })).toBeNull();
     });
 
-    it('realizado hoje sem feedback: não aciona a busca de análise (só mostra dentro do "Treino feito")', () => {
+    // fix-analysis-block-reason, 3.8 (D2.2): a Home consulta sempre, sem depender de feedbackRegistradoEm.
+    it('realizado hoje sem feedback: consulta a análise pelo id do realizado', () => {
       mockHome({ home: {
         hoje: HOJE_ISO,
         realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
@@ -208,7 +209,40 @@ describe('AthleteHomePage', () => {
       } });
       renderPage();
 
-      expect(useAthleteWorkoutAnalysis).toHaveBeenCalledWith(null);
+      expect(useAthleteWorkoutAnalysis).toHaveBeenCalledWith('r1');
+    });
+
+    it.each([
+      ['pending', { status: 'PENDING' as const, executado: {} }, /analisando o seu treino/i],
+      ['sem_analise', { estado: 'SEM_ANALISE' as const, executado: {} }, /sem análise/i],
+    ] as const)('sem feedback, leitura %s: o "Como foi?" fica e o card de estado vai abaixo', (status, analysis, texto) => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'STRAVA', tipoTreino: 'FACIL', duracaoMin: 40, percepcaoEsforco: 6 },
+        metricasChave: {},
+      } });
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({ analysis, status, error: null, loading: false, recarregar: vi.fn() });
+      renderPage();
+
+      expect(screen.getByText(/como foi\?/i)).toBeInTheDocument();
+      const card = screen.getByTestId('workout-analysis-card');
+      expect(card).toHaveTextContent(texto);
+      expect(screen.getByText(/como foi\?/i).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('sem feedback, leitura aguardando relato: só o "Como foi?", sem card de estado repetido', () => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
+        metricasChave: {},
+      } });
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
+        analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText(/como foi\?/i)).toBeInTheDocument();
+      expect(screen.queryByTestId('workout-analysis-card')).toBeNull();
     });
 
     it('realizado hoje com feedback: resumo do feito com sensações e comentário, sem o formulário nem "Registrar treino"', () => {
@@ -252,7 +286,7 @@ describe('AthleteHomePage', () => {
       } });
       vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
         analysis: { status: 'COMPLETED', reconhecimento: 'Bom treino.', comoFoi: 'Saiu como planejado.', executado: {} },
-        status: 'done', error: null, loading: false,
+        status: 'done', error: null, loading: false, recarregar: vi.fn(),
       });
       renderPage();
 
@@ -308,6 +342,24 @@ describe('AthleteHomePage', () => {
       await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
 
       expect(feedbackEnviar).toHaveBeenCalledWith('r1', { percepcaoEsforco: 6, sensacoes: [], comentario: undefined });
+    });
+
+    it('enviar o feedback reconsulta a análise com o mesmo id (3.8)', async () => {
+      const recarregar = vi.fn();
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
+        analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar,
+      });
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
+        metricasChave: {},
+      }, fetchHome: noop });
+      renderPage();
+
+      await userEvent.click(screen.getByRole('radio', { name: '6' }));
+      await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+      await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
     });
   });
 
