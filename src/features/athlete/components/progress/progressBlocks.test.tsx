@@ -77,7 +77,7 @@ describe('ZonesBlock', () => {
 
 describe('AdherenceBlock', () => {
   it('N de M, percentual, quatro barras com corrente e "sem plano"', () => {
-    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, semanas: [
+    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, pulosDeclarados: 0, semanas: [
       { semanaInicio: '2026-08-03', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-10', planejado: 4, realizado: 3, semPlano: false, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-17', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
@@ -95,7 +95,7 @@ describe('AdherenceBlock', () => {
   });
 
   it('semana corrente sem nada vencido: "nada vencido ainda", nunca "sem plano" (CA7)', () => {
-    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, semanas: [
+    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, pulosDeclarados: 0, semanas: [
       { semanaInicio: '2026-08-03', planejado: 4, realizado: 3, semPlano: false, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-10', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-17', planejado: 3, realizado: 2, semPlano: false, nadaVencido: false, corrente: false },

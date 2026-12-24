@@ -16,6 +16,17 @@ const semana = (semanaInicio: string, totalRealizado: number, totalPlanejado = 2
   ({ semanaInicio, totalPlanejado, totalRealizado, percentual: 0 });
 
 describe('AdherenceBlock', () => {
+  it('3.6: mostra a contagem de pulos declarados ao lado do "N de M", sem mudar o N', () => {
+    renderBlock([{ ...semana('2026-08-17', 1), declaredSkips: 1 }, semana('2026-08-24', 1)]);
+    expect(screen.getByTestId('progress-adherence-count')).toHaveTextContent('2 de 4');
+    expect(screen.getByTestId('progress-adherence-skips')).toHaveTextContent('1 pulo declarado');
+  });
+
+  it('3.6: sem o campo (API antiga) ou com zero, nada aparece', () => {
+    renderBlock([semana('2026-08-17', 1), semana('2026-08-24', 1)]);
+    expect(screen.queryByTestId('progress-adherence-skips')).toBeNull();
+  });
+
   it('contagem com parcial em PT-BR: "2,5 de 4" e "1,5/2" (A7d)', () => {
     renderBlock([semana('2026-08-17', 1.5), semana('2026-08-24', 1)]);
     expect(screen.getByTestId('progress-adherence-count')).toHaveTextContent('2,5 de 4');

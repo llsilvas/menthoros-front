@@ -53,6 +53,8 @@ export interface AdherenceReading {
   realizado: number;
   planejado: number;
   percentual: number;
+  /** Pulos declarados nas 4 semanas (A3, Q6): mostrado ao lado do N de M, sem mudar o número. */
+  pulosDeclarados: number;
   /** Sempre 4. */
   semanas: AdherenceWeek[];
 }
@@ -112,12 +114,14 @@ export function buildAdherenceReading(aderencia: AthleteAderencia[], hoje: Date 
   if (aderencia.length === 0) return null;
   const segundaCorrente = startOfWeek(hoje, { weekStartsOn: 1 });
   const semanas: AdherenceWeek[] = [];
+  let pulosDeclarados = 0;
   for (let i = ADERENCIA_SEMANAS - 1; i >= 0; i--) {
     const inicio = new Date(segundaCorrente.getFullYear(), segundaCorrente.getMonth(), segundaCorrente.getDate() - i * 7);
     const chave = iso(inicio);
     const dado = aderencia.find((a) => a.semanaInicio === chave);
     const corrente = i === 0;
     const semEntrada = !dado;
+    pulosDeclarados += dado?.declaredSkips ?? 0;
     semanas.push({
       semanaInicio: chave,
       planejado: dado?.totalPlanejado ?? 0,
@@ -129,7 +133,7 @@ export function buildAdherenceReading(aderencia: AthleteAderencia[], hoje: Date 
   }
   const planejado = semanas.reduce((t, s) => t + s.planejado, 0);
   const realizado = semanas.reduce((t, s) => t + s.realizado, 0);
-  return { realizado, planejado, percentual: planejado > 0 ? Math.round((realizado / planejado) * 100) : 0, semanas };
+  return { realizado, planejado, percentual: planejado > 0 ? Math.round((realizado / planejado) * 100) : 0, pulosDeclarados, semanas };
 }
 
 export function buildRecordsReading(recordes: AthleteRecord[], provas: Prova[], hoje: Date = new Date()): RecordsReading {
