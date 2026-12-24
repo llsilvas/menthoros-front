@@ -84,7 +84,7 @@ export interface PrimaryActionInput {
  * ajustando o plano — mandar o coach conversar nesses casos gasta a ação primária com a coisa
  * errada. Dor recorrente entra aqui: com dor, conversa antes de carga.
  */
-const MOTIVOS_DE_ENGAJAMENTO: ReadonlySet<AttentionInfo['reason']> = new Set(['INATIVIDADE', 'ADERENCIA', 'DOR_RECORRENTE']);
+const MOTIVOS_DE_ENGAJAMENTO: ReadonlySet<AttentionInfo['reason']> = new Set(['INATIVIDADE', 'ADERENCIA', 'DOR_RECORRENTE', 'PULO_DOR']);
 
 /**
  * Qual ação o painel oferece — **nunca** "nenhuma".
@@ -143,6 +143,7 @@ export const REASON_LABEL: Record<AttentionInfo['reason'], string> = {
   DOR_RECORRENTE: 'Dor recorrente',
   LESAO_REPORTADA: 'Dor ou lesão reportada',
   LIBERACAO_SOLICITADA: 'Pedido de liberação',
+  PULO_DOR: 'Pulo por dor',
 };
 
 const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
@@ -156,6 +157,7 @@ const MOTIVO_TEXTO: Record<AttentionInfo['reason'], string> = {
   DOR_RECORRENTE: 'relatos de desconforto em mais de um treino recente',
   LESAO_REPORTADA: 'a dor ou lesão que você reportou',
   LIBERACAO_SOLICITADA: 'o seu pedido de liberação da lesão',
+  PULO_DOR: 'que você pulou um treino por dor',
 };
 
 /**
