@@ -6,6 +6,7 @@ import { PlanoPendenteItem } from '../components/PlanoPendenteItem';
 import { PlanoDetalhePanel } from '../components/PlanoDetalhePanel';
 import { TreinoEditDialog } from '../components/TreinoEditDialog';
 import { TreinoAddDialog } from '../components/TreinoAddDialog';
+import ProvasDialog from '../../../components/features/provas/ProvasDialog';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { primary, surface, content, semantic } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
@@ -126,6 +127,8 @@ export default function CoachPlanReviewPage() {
     // descanso (show-descanso-no-plano, CA3); vazia na abertura pelo botão genérico.
     const [addDataInicial, setAddDataInicial] = useState<string | undefined>(undefined);
     const [deleteTreinoId, setDeleteTreinoId] = useState<string | null>(null);
+    // Guarda o atleta na abertura: a recarga ao fechar pode trocar o plano selecionado.
+    const [provasDe, setProvasDe] = useState<{ atletaId: string; atletaNome: string } | null>(null);
 
     const { isSaving: isEditSaving, isDeleting, editarTreino, excluirTreino } = useTreinoPlanejado();
 
@@ -181,8 +184,8 @@ export default function CoachPlanReviewPage() {
             setDeleteTreinoId(null);
             await reviewFetchPendentes();
             setToast({ msg: 'Treino excluído com sucesso', severity: 'success' });
-        } catch {
-            setToast({ msg: 'Erro ao excluir treino. Tente novamente.', severity: 'error' });
+        } catch (err) {
+            setToast({ msg: mensagemDeErroAoSalvar(err, 'Erro ao excluir treino. Tente novamente.'), severity: 'error' });
         }
     };
 
@@ -333,9 +336,19 @@ export default function CoachPlanReviewPage() {
                 onRejeitar={handleRejeitar}
                 onEditarTreino={handleAbrirEdicao}
                 onExcluirTreino={handleAbrirExclusao}
+                onEditarProva={() => selected?.atletaId
+                    && setProvasDe({ atletaId: selected.atletaId, atletaNome: selected.atletaNome ?? '' })}
                 onAdicionarTreino={() => { setAddDataInicial(undefined); setAddDialogOpen(true); }}
                 onPrescreverNoDia={(dataTreino) => { setAddDataInicial(dataTreino); setAddDialogOpen(true); }}
             />
+
+            {provasDe && (
+                <ProvasDialog
+                    open
+                    {...provasDe}
+                    onClose={() => { setProvasDe(null); void reviewFetchPendentes(); }}
+                />
+            )}
 
             {/* Dialog de edição de treino */}
             {editingTreino && selected && (

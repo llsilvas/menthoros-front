@@ -115,12 +115,15 @@ function DescansoTag({
  * e o corpo do card — 150×90px — não abria nada. A justificativa da IA, que é o que o treinador
  * precisa para decidir, não aparecia em lugar nenhum da Revisão.
  */
+const treinoDaProva = (t: TreinoPlanejadoDto) => t.tipoTreino === 'PROVA' && Boolean(t.provaId);
+
 function TreinoTag({
     treino,
     data,
     zones,
     onEditar,
     onExcluir,
+    onEditarProva,
 }: {
     treino: TreinoPlanejadoDto;
     zones: AthleteTrainingZonesDto | null;
@@ -128,6 +131,8 @@ function TreinoTag({
     data?: Date;
     onEditar?: () => void;
     onExcluir?: () => void;
+    /** Treino da prova: não se edita aqui, só pela prova. */
+    onEditarProva?: () => void;
 }) {
     const cor = workoutTypeColor(treino.tipoTreino);
     const isProva = treino.tipoTreino === 'PROVA';
@@ -155,7 +160,11 @@ function TreinoTag({
             editado={treino.editadoPeloCoach}
             adicionado={treino.adicionadoPeloCoach}
             onAbrir={onEditar}
-            actions={(onEditar || onExcluir) && (
+            actions={onEditarProva ? (
+                <Button size="small" onClick={onEditarProva} sx={{ textTransform: 'none', fontSize: '0.72rem', color: cor }}>
+                    Editar prova
+                </Button>
+            ) : (onEditar || onExcluir) && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     {onEditar && (
                         <IconButton
@@ -362,6 +371,7 @@ interface PlanoDetalhePanelProps {
     onAdicionarTreino?: () => void;
     /** Prescrever treino num dia hoje prescrito como descanso — recebe a data ISO daquele dia. */
     onPrescreverNoDia?: (dataTreino: string) => void;
+    onEditarProva?: () => void;
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -391,6 +401,7 @@ export function PlanoDetalhePanel({
     onExcluirTreino,
     onAdicionarTreino,
     onPrescreverNoDia,
+    onEditarProva,
 }: PlanoDetalhePanelProps) {
     const [modalAberto, setModalAberto] = useState(false);
     const { zones, loading: zonesLoading, error: zonesError } = useAthleteTrainingZones(plano?.atletaId);
@@ -611,17 +622,19 @@ export function PlanoDetalhePanel({
                                     : undefined}
                             />
                         ) : (
+                            // Treino da prova é espelho do cadastro: sem editar/excluir aqui.
                             <TreinoTag
                                 key={item.treino.id ?? i}
                                 treino={item.treino}
                                 zones={zones}
                                 data={indiceDoDia(item.dia) >= 0 ? datasDaSemana[indiceDoDia(item.dia)] : undefined}
-                                onEditar={isAguardando && item.treino.id && onEditarTreino
+                                onEditar={isAguardando && !treinoDaProva(item.treino) && item.treino.id && onEditarTreino
                                     ? () => onEditarTreino(item.treino.id!)
                                     : undefined}
-                                onExcluir={isAguardando && item.treino.id && onExcluirTreino
+                                onExcluir={isAguardando && !treinoDaProva(item.treino) && item.treino.id && onExcluirTreino
                                     ? () => onExcluirTreino(item.treino.id!)
                                     : undefined}
+                                onEditarProva={isAguardando && treinoDaProva(item.treino) ? onEditarProva : undefined}
                             />
                         ))}
                     </Box>

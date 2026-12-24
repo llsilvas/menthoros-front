@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import { PRIMARY_CAUSE_LABEL } from '../../../types/AnaliseWorkout';
+import { PRIMARY_CAUSE_LABEL, type AnaliseWorkout } from '../../../types/AnaliseWorkout';
 import { aiHighlight, primary, semantic, surface } from '../../../theme/tokens';
 import type { AnaliseTreinoRealizadoState } from '../hooks/useAnaliseTreinoRealizado';
 import { EYEBROW_SX, MONO } from './execucaoEstilos';
@@ -20,6 +20,26 @@ function Nota({ texto }: { texto: string }) {
 }
 
 /**
+ * Por que nada chegou ao atleta, no vocabulário de treinador e suporte (Q3). `null` quando o bloco
+ * foi publicado ou a análise é anterior ao desfecho (N2): aí vale o que foi enviado, como antes.
+ */
+function textosDoDesfecho(data: AnaliseWorkout): string[] | null {
+    switch (data.atletaDesfecho) {
+        case 'BLOQUEADO':
+            return [
+                `Retorno ao atleta bloqueado${data.atletaBloqueadoMotivo ? ` (motivo: ${data.atletaBloqueadoMotivo})` : ''}`,
+                ...(data.atletaMensagemRetida ? ['Mensagem ao atleta retida por sugerir mudança de plano'] : []),
+            ];
+        case 'VAZIO':
+            return ['A IA não gerou retorno ao atleta neste treino (vazio)'];
+        case 'FALHA':
+            return ['Falha ao gerar o retorno ao atleta neste treino'];
+        default:
+            return null;
+    }
+}
+
+/**
  * Banner da análise da IA (CA5–CA7). Falha ou carregando não ocupam espaço: o resto da tela segue.
  * Mostra as duas leituras abertas: a técnica (só o treinador vê) e o retorno que o atleta recebeu.
  */
@@ -27,6 +47,8 @@ export function ExecucaoAnaliseBanner({ analise }: ExecucaoAnaliseBannerProps) {
     if (analise.status === 'processando') return <Nota texto="Análise da IA em andamento" />;
     if (analise.status === 'indisponivel') return <Nota texto="Análise da IA indisponível para este treino no momento" />;
     if (analise.status === 'semRpe') return <Nota texto="A análise da IA depende do RPE do atleta" />;
+    if (analise.status === 'foraDaJanela') return <Nota texto="Fora da janela de análise" />;
+    if (analise.status === 'falhou') return <Nota texto="Análise da IA falhou neste treino" />;
     if (analise.status !== 'pronta' || !analise.data) return null;
 
     const { primaryCause: causa, executionScore, summary, recommendation } = analise.data;
@@ -36,6 +58,7 @@ export function ExecucaoAnaliseBanner({ analise }: ExecucaoAnaliseBannerProps) {
         analise.data.atletaEsforco,
         analise.data.atletaProximoTreino,
     ].filter((texto): texto is string => Boolean(texto));
+    const desfechoAtleta = textosDoDesfecho(analise.data);
     const corCausa = causa === 'NORMAL' ? semantic.success[500] : semantic.warning[500];
     return (
         <Box
@@ -74,7 +97,13 @@ export function ExecucaoAnaliseBanner({ analise }: ExecucaoAnaliseBannerProps) {
                 sx={{ pt: 1.25, borderTop: `1px dashed ${aiHighlight.border}`, display: 'flex', flexDirection: 'column', gap: 0.75 }}
             >
                 <Typography sx={EYEBROW_SX}>Enviado ao atleta</Typography>
-                {textosAtleta.length > 0 ? (
+                {desfechoAtleta ? (
+                    desfechoAtleta.map((texto) => (
+                        <Typography key={texto} sx={{ fontSize: '0.8125rem', color: surface[400] }}>
+                            {texto}
+                        </Typography>
+                    ))
+                ) : textosAtleta.length > 0 ? (
                     textosAtleta.map((texto, idx) => (
                         <Typography key={`atleta-${idx}`} sx={{ fontSize: '0.8125rem', lineHeight: 1.5, color: surface[200] }}>
                             {texto}

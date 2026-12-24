@@ -49,6 +49,9 @@ async function mockarBase(page: Page) {
   await page.route('**/api/v1/users/me**', (route) => route.fulfill(json(ME)))
   // `[]` do coringa viraria uma temporada inválida no card; sem temporada = 204.
   await page.route('**/api/v1/atletas/me/season-plan', (route) => route.fulfill({ status: 204, body: '' }))
+  // A Home consulta a análise do realizado de hoje mesmo sem feedback (fix-analysis-block-reason, D2.2);
+  // o `[]` do coringa não é resposta possível do endpoint (204 ou objeto).
+  await page.route('**/api/v1/atletas/me/realizados/*/analise', (route) => route.fulfill({ status: 204, body: '' }))
 }
 
 test.use({ viewport: { width: 390, height: 844 } })
@@ -129,7 +132,7 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
       route.fulfill(json({ ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00` })))
     let pulado = false
     await page.route('**/api/v1/atletas/me/treinos/hoje', (route) =>
-      route.fulfill(json(pulado ? { ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR' } : TREINO_HOJE)))
+      route.fulfill(json(pulado ? { ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00` } : TREINO_HOJE)))
     await page.goto(URL)
 
     await page.getByRole('button', { name: /não vou conseguir hoje/i }).click()
@@ -141,14 +144,14 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
     await expect(page.getByText(/hoje você pulou/i)).toBeVisible()
     await expect(page.getByText(/dor/i)).toBeVisible()
 
-    // O Plano, consultado no mesmo dia, também mostra o pulo (PERDIDO → status "pulado",
-    // mapeamento existente de `dayStatus.ts`, reaproveitado sem mudança nesta change).
+    // O Plano, consultado no mesmo dia, também mostra o pulo. Desde fix-weekly-close-jump-reason o
+    // "pulado" exige o carimbo `puladoEm`, que o backend grava em todo pulo; PERDIDO sem ele é "sem registro".
     const plano = {
       id: 'p1', atletaId: 'atleta-uuid', semanaInicio: TREINO_HOJE.hoje, semanaFim: TREINO_HOJE.hoje,
       volumePlanejadoKm: 8, volumeRealizadoKm: 0, volumeAlvoKm: 8, status: 'ATIVO', objetivoSemanal: 'Semana de base',
       treinosPlanejados: [
         { tipoTreino: 'INTERVALADO', distanciaKm: 8, dataTreino: TREINO_HOJE.hoje, descricao: '6 × 800 m',
-          duracaoMin: '00:50:00', statusTreino: 'PERDIDO', diaSemana: 'X' },
+          duracaoMin: '00:50:00', statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00`, diaSemana: 'X' },
       ],
     }
     await page.route('**/api/v1/planos/atleta-uuid**', (route) => route.fulfill(json(plano)))

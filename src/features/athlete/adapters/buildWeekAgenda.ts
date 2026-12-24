@@ -1,10 +1,10 @@
-import { format, isSameDay } from 'date-fns';
+import { format, isSameDay, parseISO } from 'date-fns';
 import type { PlanoSemanal } from '../../../types/PlanoSemanal';
 import type { TreinoPlanejado } from '../../../types/TreinoPlanejado';
 import { workoutTypeColor } from '../../../theme/activeTheme';
 import { tipoTreinoLabel } from './homeAdapter';
 import { parseDuracaoMin } from './parseDuracaoMin';
-import { statusDoDia, treinoConcluido, type DayStatus } from './dayStatus';
+import { statusDoDia, statusValue, treinoConcluido, type DayStatus } from './dayStatus';
 
 export type AgendaDayStatus = DayStatus;
 
@@ -49,6 +49,11 @@ export interface AgendaDay {
    * o backend omite o treino e manda a data em `diasEmRevisao`. Tem precedência sobre o descanso.
    */
   emRevisao: boolean;
+  /**
+   * Dia passado da semana ainda aberta para o atleta (`data < hoje <= semanaFim`), com treino que
+   * aceita a declaração de pulo: PENDENTE ou PERDIDO sem registro (A6).
+   */
+  podeDeclararPulo?: boolean;
 }
 
 export interface WeekAgenda {
@@ -96,9 +101,11 @@ function distancia(treino: TreinoPlanejado, durationMin?: number): { km?: number
  * Agenda vertical do Plano (design D1/D2): sete dias da semana do plano, status por dia, cor por
  * `workoutTypeColor` (enum do backend — nunca o `WorkoutType` local do antigo DayCard), distância
  * prescrita antes de derivada, e `temEtapas` por treino para o toque decidir entre expandir e abrir
- * o detalhe. "Hoje" é a data local do aparelho.
+ * o detalhe. "Hoje" é `plano.hoje` (fuso do atleta, E6); a data do aparelho só sem o campo.
  */
-export function buildWeekAgenda(plano: PlanoSemanal, hoje: Date = new Date()): WeekAgenda {
+export function buildWeekAgenda(plano: PlanoSemanal, aparelho: Date = new Date()): WeekAgenda {
+  const hoje = plano.hoje ? parseISO(plano.hoje) : aparelho;
+  const semanaAberta = toIso(hoje) <= plano.semanaFim;
   const dates = weekDatesFromInicio(plano.semanaInicio);
   const treinos = plano.treinosPlanejados ?? [];
 
@@ -116,11 +123,14 @@ export function buildWeekAgenda(plano: PlanoSemanal, hoje: Date = new Date()): W
     const treino = treinos.find((t) => t.dataTreino === iso);
     const isToday = isSameDay(date, hoje);
     const status = statusDoDia(treino, date, hoje);
-    if (!treino) return { date, iso, isToday, status, workout: null, descansoPrescrito, emRevisao };
+    if (!treino) return { date, iso, isToday, status, workout: null, descansoPrescrito, emRevisao, podeDeclararPulo: false };
+    const estado = statusValue(treino.statusTreino);
+    const podeDeclararPulo = Boolean(treino.id) && semanaAberta && iso < toIso(hoje)
+      && (estado === 'PENDENTE' || (estado === 'PERDIDO' && !treino.puladoEm));
     const durationMin = duracaoMinutos(treino.duracaoMin);
     const { km, estimada } = distancia(treino, durationMin);
     return {
-      date, iso, isToday, status, descansoPrescrito, emRevisao,
+      date, iso, isToday, status, descansoPrescrito, emRevisao, podeDeclararPulo,
       workout: {
         title: tipoTreinoLabel(treino.tipoTreino),
         description: treino.descricao ?? '',

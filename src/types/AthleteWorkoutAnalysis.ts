@@ -9,6 +9,12 @@
 export type AthleteAnalysisStatus = 'PENDING' | 'COMPLETED';
 
 /**
+ * Presente só quando não há análise para mostrar (fix-analysis-block-reason, D2.1); aí `status`
+ * vem ausente. "Em análise" continua sendo `status = PENDING`.
+ */
+export type AthleteAnalysisEstado = 'AGUARDANDO_RELATO' | 'SEM_ANALISE';
+
+/**
  * Veredito determinístico de aderência ao plano (sem LLM), calculado no backend
  * (add-athlete-workout-verdict-chip, D2). O front só pinta — nunca rederiva limiar.
  */
@@ -35,7 +41,9 @@ export interface AthleteAnalysisPlanejado {
 }
 
 export interface AthleteWorkoutAnalysis {
-    status: AthleteAnalysisStatus;
+    /** Ausente quando há `estado`. */
+    status?: AthleteAnalysisStatus;
+    estado?: AthleteAnalysisEstado;
     analyzedAt?: string;
     reconhecimento?: string;
     comoFoi?: string;

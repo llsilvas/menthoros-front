@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ProvaService } from '../api/services/ProvaService';
 import type { Prova, CreateProva, UpdateProva } from '../types/Prova';
+import { mensagemDeErroAoSalvar } from '../features/coach/adapters/mensagemDeErroAoSalvar';
 
 export const useProvas = () => {
     const [provas, setProvas] = useState<Prova[]>([]);
@@ -32,8 +33,9 @@ export const useProvas = () => {
             await ProvaService.criarProva(atletaId, data);
             await fetchProvas(atletaId);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Erro ao criar prova');
-            throw err;
+            const mensagem = mensagemDeErroAoSalvar(err, 'Erro ao criar prova');
+            setError(mensagem);
+            throw new Error(mensagem);
         } finally {
             setLoading(false);
         }
@@ -46,8 +48,9 @@ export const useProvas = () => {
             await ProvaService.atualizarProva(atletaId, provaId, data);
             await fetchProvas(atletaId);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Erro ao atualizar prova');
-            throw err;
+            const mensagem = mensagemDeErroAoSalvar(err, 'Erro ao atualizar prova');
+            setError(mensagem);
+            throw new Error(mensagem);
         } finally {
             setLoading(false);
         }
@@ -58,14 +61,16 @@ export const useProvas = () => {
         setError(null);
         try {
             await ProvaService.deletarProva(atletaId, provaId);
-            setProvas(prev => prev.filter(p => p.id !== provaId));
+            // Para quem não é ADMIN o DELETE cancela: a prova continua na lista.
+            await fetchProvas(atletaId);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Erro ao excluir prova');
-            throw err;
+            const mensagem = mensagemDeErroAoSalvar(err, 'Erro ao excluir prova');
+            setError(mensagem);
+            throw new Error(mensagem);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [fetchProvas]);
 
     const clearProvas = useCallback(() => {
         setProvas([]);

@@ -43,6 +43,8 @@ export interface PlanoSemanal {
    * `treinosPlanejados` e o dia mostra o selo no lugar do conteúdo.
    */
   diasEmRevisao?: string[] | null;
+  /** "Hoje" do atleta no fuso dele (`yyyy-MM-dd`); só na visão do atleta (E6). */
+  hoje?: string | null;
 }
 
 /** Espelha `RestDayOutputDto` do backend. */

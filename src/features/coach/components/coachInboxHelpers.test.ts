@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePrimaryAction, resolveActionAvailability, montarRascunhoContato } from './coachInboxHelpers';
+import { REASON_LABEL, resolvePrimaryAction, resolveActionAvailability, montarRascunhoContato } from './coachInboxHelpers';
 import type { AttentionInfo } from '../adapters/coachInboxAdapters';
 
 const SEM_SINAL = { planReviewStatus: null, planId: null, attention: null };
@@ -171,5 +171,24 @@ describe('montarRascunhoContato', () => {
 
     expect(texto).toContain('Ana Silva');
     expect(texto.length).toBeGreaterThan(20);
+  });
+});
+
+describe('PULO_DOR (3.8, A8)', () => {
+  it('rótulo e texto próprios, sem undefined', () => {
+    expect(REASON_LABEL.PULO_DOR).toBe('Pulo por dor');
+    const texto = montarRascunhoContato('Ana Silva', atencao({ reason: 'PULO_DOR', recencyDays: 1 }));
+    expect(texto).toContain('notei que você pulou um treino por dor');
+    expect(texto).not.toContain('undefined');
+  });
+
+  it('sem plano em revisão, a ação primária é contatar o atleta', () => {
+    expect(resolvePrimaryAction({ planReviewStatus: null, planId: null, attention: atencao({ reason: 'PULO_DOR' }) }).kind)
+      .toBe('contatar-atleta');
+  });
+
+  it('com o plano reaberto aguardando revisão, aprovar continua primeiro (Q15)', () => {
+    expect(resolvePrimaryAction({ planReviewStatus: 'AGUARDANDO_REVISAO', planId: 'p1', attention: atencao({ reason: 'PULO_DOR' }) }).kind)
+      .toBe('aprovar-plano');
   });
 });

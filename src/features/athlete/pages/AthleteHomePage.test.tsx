@@ -138,7 +138,7 @@ describe('AthleteHomePage', () => {
       fetchStatus: vi.fn().mockResolvedValue(undefined), dismissJustExited: vi.fn(),
     });
     vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
-      analysis: null, status: 'idle', error: null, loading: false,
+      analysis: null, status: 'idle', error: null, loading: false, recarregar: vi.fn(),
     });
   });
   afterEach(() => vi.useRealTimers());
@@ -200,7 +200,8 @@ describe('AthleteHomePage', () => {
       expect(screen.queryByRole('button', { name: /registrar treino/i })).toBeNull();
     });
 
-    it('realizado hoje sem feedback: não aciona a busca de análise (só mostra dentro do "Treino feito")', () => {
+    // fix-analysis-block-reason, 3.8 (D2.2): a Home consulta sempre, sem depender de feedbackRegistradoEm.
+    it('realizado hoje sem feedback: consulta a análise pelo id do realizado', () => {
       mockHome({ home: {
         hoje: HOJE_ISO,
         realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
@@ -208,7 +209,40 @@ describe('AthleteHomePage', () => {
       } });
       renderPage();
 
-      expect(useAthleteWorkoutAnalysis).toHaveBeenCalledWith(null);
+      expect(useAthleteWorkoutAnalysis).toHaveBeenCalledWith('r1');
+    });
+
+    it.each([
+      ['pending', { status: 'PENDING' as const, executado: {} }, /analisando o seu treino/i],
+      ['sem_analise', { estado: 'SEM_ANALISE' as const, executado: {} }, /sem análise/i],
+    ] as const)('sem feedback, leitura %s: o "Como foi?" fica e o card de estado vai abaixo', (status, analysis, texto) => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'STRAVA', tipoTreino: 'FACIL', duracaoMin: 40, percepcaoEsforco: 6 },
+        metricasChave: {},
+      } });
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({ analysis, status, error: null, loading: false, recarregar: vi.fn() });
+      renderPage();
+
+      expect(screen.getByText(/como foi\?/i)).toBeInTheDocument();
+      const card = screen.getByTestId('workout-analysis-card');
+      expect(card).toHaveTextContent(texto);
+      expect(screen.getByText(/como foi\?/i).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('sem feedback, leitura aguardando relato: só o "Como foi?", sem card de estado repetido', () => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
+        metricasChave: {},
+      } });
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
+        analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText(/como foi\?/i)).toBeInTheDocument();
+      expect(screen.queryByTestId('workout-analysis-card')).toBeNull();
     });
 
     it('realizado hoje com feedback: resumo do feito com sensações e comentário, sem o formulário nem "Registrar treino"', () => {
@@ -252,7 +286,7 @@ describe('AthleteHomePage', () => {
       } });
       vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
         analysis: { status: 'COMPLETED', reconhecimento: 'Bom treino.', comoFoi: 'Saiu como planejado.', executado: {} },
-        status: 'done', error: null, loading: false,
+        status: 'done', error: null, loading: false, recarregar: vi.fn(),
       });
       renderPage();
 
@@ -264,12 +298,24 @@ describe('AthleteHomePage', () => {
     it('planejado de hoje pulado: "Hoje você pulou" no lugar do hero', () => {
       mockHome({ home: {
         hoje: HOJE_ISO,
-        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO', motivoPulo: 'DOR' },
+        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${HOJE_ISO}T07:00:00` },
         metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' },
       } });
       renderPage();
       expect(screen.getByText(/hoje você pulou/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /registrar mesmo assim/i })).toBeInTheDocument();
+    });
+
+    it('3.11/E7: planejado de hoje PERDIDO sem puladoEm: hero "sem registro", não vazio nem "Hoje você pulou"', () => {
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        proximoTreino: { data: HOJE_ISO, tipoTreino: 'FACIL', statusTreino: 'PERDIDO' },
+        metricasChave: { ctl: 74, atl: 71, tsb: 3, tss: 62, statusForma: 'FORMA_IDEAL' },
+      } });
+      renderPage();
+      expect(screen.getByText(/sem registro/i)).toBeInTheDocument();
+      expect(screen.queryByText(/hoje você pulou/i)).toBeNull();
+      expect(screen.getByRole('button', { name: /registrar treino/i })).toBeInTheDocument();
     });
 
     it('sem treino hoje mas com próximo treino futuro (janela de 14 dias): mostra "Descanso", não o treino futuro rotulado como hoje', () => {
@@ -296,6 +342,24 @@ describe('AthleteHomePage', () => {
       await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
 
       expect(feedbackEnviar).toHaveBeenCalledWith('r1', { percepcaoEsforco: 6, sensacoes: [], comentario: undefined });
+    });
+
+    it('enviar o feedback reconsulta a análise com o mesmo id (3.8)', async () => {
+      const recarregar = vi.fn();
+      vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
+        analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar,
+      });
+      mockHome({ home: {
+        hoje: HOJE_ISO,
+        realizadoHoje: { id: 'r1', fonteDados: 'INTERVALS_ICU', tipoTreino: 'FACIL', duracaoMin: 40 },
+        metricasChave: {},
+      }, fetchHome: noop });
+      renderPage();
+
+      await userEvent.click(screen.getByRole('radio', { name: '6' }));
+      await userEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+      await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
     });
   });
 
@@ -602,6 +666,19 @@ describe('AthleteHomePage', () => {
       expect(screen.queryByText(/Sua semana foi encerrada/)).toBeNull();
       unmount();
       mockPlano(null);
+      renderPage();
+      expect(screen.queryByText(/Sua semana foi encerrada/)).toBeNull();
+    });
+
+    // 3.14 (Q14 a): com a 2.15 o plano recebido é o da semana do hoje do atleta, não o seguinte aprovado.
+    it('3.14: plano corrente CONCLUIDO com 1 PERDIDO (resposta da 2.15) mostra o banner', () => {
+      mockHome(); mockPlano({ ...planoEncerrado(['PERDIDO', 'REALIZADO']), hoje: '2026-07-05' });
+      renderPage();
+      expect(screen.getByText(/Sua semana foi encerrada/)).toBeInTheDocument();
+    });
+
+    it('3.14: plano corrente EM_ANDAMENTO, com a semana seguinte aprovada no backend, não mostra', () => {
+      mockHome(); mockPlano({ ...planoEncerrado(['PERDIDO', 'REALIZADO']), status: 'EM_ANDAMENTO', hoje: '2026-07-04' });
       renderPage();
       expect(screen.queryByText(/Sua semana foi encerrada/)).toBeNull();
     });

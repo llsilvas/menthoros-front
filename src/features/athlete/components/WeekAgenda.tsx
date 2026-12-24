@@ -11,10 +11,11 @@ export interface WeekAgendaProps {
   onToggle: (iso: string) => void;
   onOpenDetail: (dia: AgendaDay) => void;
   onRegister: () => void;
+  onDeclareSkip?: (dia: AgendaDay) => void;
 }
 
 /** Sete linhas numa superfície só (D1) + legenda de cor por tipo, mesma fonte da Home. */
-export function WeekAgenda({ agenda, expandedIso, onToggle, onOpenDetail, onRegister }: WeekAgendaProps) {
+export function WeekAgenda({ agenda, expandedIso, onToggle, onOpenDetail, onRegister, onDeclareSkip }: WeekAgendaProps) {
   const legenda = new Map<string, string>();
   for (const d of agenda.dias) if (d.workout) legenda.set(d.workout.title, d.workout.color);
 
@@ -29,6 +30,7 @@ export function WeekAgenda({ agenda, expandedIso, onToggle, onOpenDetail, onRegi
             onToggle={onToggle}
             onOpenDetail={onOpenDetail}
             onRegister={onRegister}
+            onDeclareSkip={onDeclareSkip}
           />
         ))}
       </Box>

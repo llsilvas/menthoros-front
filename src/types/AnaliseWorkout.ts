@@ -1,5 +1,11 @@
 export type AnaliseStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
 
+/**
+ * Desfecho do bloco do atleta (fix-analysis-block-reason, D1/D3). `FORA_DA_JANELA` é derivado no
+ * backend e chega sem `status` nem `id`. Ausente em análise anterior à change (N2).
+ */
+export type AtletaDesfecho = 'PUBLICADO' | 'BLOQUEADO' | 'VAZIO' | 'FALHA' | 'FORA_DA_JANELA';
+
 export type PrimaryAnalysisCause =
     | 'ACCUMULATED_FATIGUE'
     | 'CNS_FATIGUE'
@@ -18,9 +24,11 @@ export const PRIMARY_CAUSE_LABEL: Record<PrimaryAnalysisCause, string> = {
 };
 
 export interface AnaliseWorkout {
-    id: string;
+    /** Ausente no desfecho `FORA_DA_JANELA`. */
+    id?: string;
     treinoRealizadoId: string;
-    status: AnaliseStatus;
+    /** Ausente no desfecho `FORA_DA_JANELA`. */
+    status?: AnaliseStatus;
     summary?: string;
     technicalInterpretation?: string;
     primaryCause?: PrimaryAnalysisCause;
@@ -34,4 +42,9 @@ export interface AnaliseWorkout {
     atletaComoFoi?: string;
     atletaEsforco?: string;
     atletaProximoTreino?: string;
+    atletaDesfecho?: AtletaDesfecho;
+    /** Motivo interno do bloqueio (validador ou classificador) — vocabulário de treinador e suporte. */
+    atletaBloqueadoMotivo?: string;
+    /** `true` quando o classificador reteve a mensagem por sugerir mudança de plano (A13). */
+    atletaMensagemRetida?: boolean;
 }

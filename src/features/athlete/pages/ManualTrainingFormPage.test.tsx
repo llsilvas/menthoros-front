@@ -8,6 +8,7 @@ import { useFitUpload } from '../../../hooks/useFitUpload';
 import { useCalibracao } from '../../../hooks/useCalibracao';
 import { useAthleteWorkoutAnalysis } from '../hooks/useAthleteWorkoutAnalysis';
 import type { TreinoRealizadoDto } from '../../../types/TreinoManual';
+import { AthleteFeedbackService } from '../../../api/services/AthleteFeedbackService';
 
 const navigateMock = vi.fn();
 
@@ -20,6 +21,9 @@ vi.mock('../../../hooks/useManualTraining');
 vi.mock('../../../hooks/useFitUpload');
 vi.mock('../../../hooks/useCalibracao');
 vi.mock('../hooks/useAthleteWorkoutAnalysis');
+vi.mock('../../../api/services/AthleteFeedbackService', () => ({
+  AthleteFeedbackService: { registrarFeedback: vi.fn() },
+}));
 
 const TREINO_SALVO: TreinoRealizadoDto = {
   id: 't1',
@@ -74,7 +78,7 @@ describe('ManualTrainingFormPage', () => {
       fetchStatus: vi.fn().mockResolvedValue(undefined), dismissJustExited: vi.fn(),
     });
     vi.mocked(useAthleteWorkoutAnalysis).mockReturnValue({
-      analysis: null, status: 'idle', error: null, loading: false,
+      analysis: null, status: 'idle', error: null, loading: false, recarregar: vi.fn(),
     });
   });
 
@@ -183,6 +187,7 @@ describe('ManualTrainingFormPage', () => {
       status: id === TREINO_FIT.id ? 'loading' : 'idle',
       error: null,
       loading: id === TREINO_FIT.id,
+      recarregar: vi.fn(),
     }));
     const user = userEvent.setup();
     renderPage();
@@ -205,5 +210,27 @@ describe('ManualTrainingFormPage', () => {
     await user.upload(input, fitFile());
 
     expect(await screen.findByText('Erro ao importar arquivo .fit.')).toBeInTheDocument();
+  });
+
+  // fix-analysis-block-reason, 3.10: .fit sem RPE cai em "aguardando relato" e abre o "Como foi?"
+  it('.fit em aguardando relato: mostra o estado, abre o "Como foi?" e reconsulta depois do envio', async () => {
+    const recarregar = vi.fn();
+    vi.mocked(AthleteFeedbackService.registrarFeedback).mockResolvedValue({} as never);
+    vi.mocked(useAthleteWorkoutAnalysis).mockImplementation((id) => (id === TREINO_FIT.id
+      ? { analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar }
+      : { analysis: null, status: 'idle', error: null, loading: false, recarregar }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const input = screen.getByLabelText(/selecionar arquivo \.fit/i).querySelector('input')!;
+    await user.upload(input, fitFile());
+
+    await screen.findByText(/aguardando seu relato/i);
+    expect(screen.getByText('Como foi?')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '5' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+
+    await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+    expect(AthleteFeedbackService.registrarFeedback).toHaveBeenCalledWith(TREINO_FIT.id, expect.objectContaining({ percepcaoEsforco: 5 }));
   });
 });

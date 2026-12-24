@@ -141,3 +141,39 @@ describe('CurrentWeekPlan — plano aprovado (coach-editar-treino-aprovado)', ()
         expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
     });
 });
+
+describe('CurrentWeekPlan — treino da prova (fix-prova-treino-somente-leitura)', () => {
+    beforeEach(() => {
+        vi.mocked(useTreinoPlanejado).mockReturnValue({
+            isSaving: false, isDeleting: false, saveError: null, deleteError: null,
+            editarTreino: mockEditar, adicionarTreino: vi.fn(), excluirTreino: vi.fn(),
+        });
+        vi.mocked(useReenviarSincronizacao).mockReturnValue({ reenviando: false, erro: null, reenviar: vi.fn() });
+    });
+
+    it.each(['APROVADO', 'AGUARDANDO_REVISAO'])('%s: "Editar prova" no lugar do lápis', async (status) => {
+        const onEditarProva = vi.fn();
+        render(
+            <CurrentWeekPlan plano={plano([treino('t1', 'DOMINGO', { tipoTreino: 'PROVA', editable: false, editRejection: 'PROVA_VINCULADA' })], status)}
+                atletaNome="Mariana Costa" canal="GARMIN" onGerarPlano={vi.fn()} onRevisarPlano={vi.fn()} onEditarProva={onEditarProva} />,
+        );
+
+        expect(screen.queryByRole('button', { name: /editar treino/i })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Editar prova' }));
+        expect(onEditarProva).toHaveBeenCalled();
+    });
+});
+
+describe('CurrentWeekPlan — treino da prova sem cadastro de provas na tela (Inbox)', () => {
+    it('em revisão mostra o cadeado que manda editar a prova', () => {
+        vi.mocked(useTreinoPlanejado).mockReturnValue({
+            isSaving: false, isDeleting: false, saveError: null, deleteError: null,
+            editarTreino: mockEditar, adicionarTreino: vi.fn(), excluirTreino: vi.fn(),
+        });
+        vi.mocked(useReenviarSincronizacao).mockReturnValue({ reenviando: false, erro: null, reenviar: vi.fn() });
+
+        renderPlano(plano([treino('t1', 'DOMINGO', { tipoTreino: 'PROVA', editable: false, editRejection: 'PROVA_VINCULADA' })], 'AGUARDANDO_REVISAO'));
+
+        expect(screen.getByLabelText('Treino da prova — edite a prova no perfil do atleta')).toBeInTheDocument();
+    });
+});

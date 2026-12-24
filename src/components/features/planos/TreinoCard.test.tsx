@@ -246,3 +246,16 @@ describe('TreinoCard — edição pós-aprovação (editar-treino-aprovado-plano
         expect(screen.queryByText('Editado após aprovação')).toBeNull();
     });
 });
+
+describe('TreinoCard — treino da prova travado', () => {
+    it('cadeado explica que se edita a prova', () => {
+        render(
+            <TreinoCard
+                treino={{ ...treinoRealizado(), statusTreino: 'PENDENTE', treinoRealizadoId: undefined, editable: false, editRejection: 'PROVA_VINCULADA' }}
+                onDetalhes={vi.fn()} onMarcarRealizado={vi.fn()} onEditar={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByLabelText('Treino da prova — edite a prova no perfil do atleta')).toBeInTheDocument();
+    });
+});

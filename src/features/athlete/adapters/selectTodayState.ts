@@ -6,7 +6,7 @@
 
 import type { AthleteHome } from '../../../types/AthleteHome';
 
-export type TodayState = 'PLANEJADO' | 'FEITO_SEM_FEEDBACK' | 'FEITO' | 'PULADO' | 'DESCANSO';
+export type TodayState = 'PLANEJADO' | 'FEITO_SEM_FEEDBACK' | 'FEITO' | 'PULADO' | 'SEM_REGISTRO' | 'DESCANSO';
 
 export function selectTodayState(home: AthleteHome | null | undefined): TodayState {
   const hoje = home?.hoje;
@@ -20,7 +20,9 @@ export function selectTodayState(home: AthleteHome | null | undefined): TodaySta
 
   const planejado = home?.proximoTreino;
   if (planejado?.data === hoje) {
-    return planejado.statusTreino === 'PERDIDO' ? 'PULADO' : 'PLANEJADO';
+    if (planejado.statusTreino !== 'PERDIDO') return 'PLANEJADO';
+    // PERDIDO sem carimbo é o encerramento de domingo, não um pulo do atleta (E7).
+    return planejado.puladoEm ? 'PULADO' : 'SEM_REGISTRO';
   }
 
   return 'DESCANSO';

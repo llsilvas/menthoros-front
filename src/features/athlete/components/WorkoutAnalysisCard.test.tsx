@@ -149,4 +149,18 @@ describe('WorkoutAnalysisCard', () => {
 
         expect(screen.queryByTestId('workout-verdict-chip')).toBeNull();
     });
+
+    // fix-analysis-block-reason, 3.2: texto público da Q3, sem motivo interno nem promessa de aviso
+    it.each([
+        ['aguardando_relato', /aguardando seu relato/i],
+        ['pending', /analisando o seu treino/i],
+        ['sem_analise', /sem análise/i],
+    ] as const)('estado %s mostra o texto público', (status, texto) => {
+        render(<WorkoutAnalysisCard view={{ status, metrics: [], verdict: null }} />);
+
+        expect(screen.getByText(texto)).toBeInTheDocument();
+        const card = screen.getByTestId('workout-analysis-card');
+        expect(card.textContent).not.toMatch(/bloquead|falha|treinador foi avisado|coach foi avisado|PRESCRICAO_CLASSIFICADOR/i);
+        expect(screen.queryByText(/Analisando/)).toBe(status === 'pending' ? screen.getByText(/Analisando/) : null);
+    });
 });
