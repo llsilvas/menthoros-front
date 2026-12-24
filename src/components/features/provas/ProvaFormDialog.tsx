@@ -51,6 +51,9 @@ interface ProvaFormDialogProps {
     prova?: Prova;
 }
 
+// input type="time" devolve HH:mm quando os segundos ficam zerados; o backend exige HH:mm:ss.
+const comSegundos = (tempo?: string) => tempo?.replace(/^(\d{2}:\d{2})$/, '$1:00') || undefined;
+
 const getInitialFormData = (prova?: Prova): CreateProva => ({
     nomeProva: prova?.nomeProva ?? '',
     dataProva: prova?.dataProva ?? '',
@@ -93,7 +96,12 @@ const ProvaFormDialog: React.FC<ProvaFormDialogProps> = ({ open, onClose, onSave
         const newValue = type === 'checkbox' ? checked
             : type === 'number' ? (value === '' ? undefined : Number(value))
             : value || undefined;
-        setFormData(prev => ({ ...prev, [name]: newValue }));
+        setFormData(prev => ({
+            ...prev,
+            [name]: newValue,
+            // Sem isto a distância antiga seguia no payload: a prova ficaria KM_21 com 42 km.
+            ...(name === 'distancia' && value !== 'CUSTOMIZADA' && { distanciaKm: undefined }),
+        }));
         if (errors[name as keyof FormErrors]) {
             setErrors(prev => ({ ...prev, [name]: undefined }));
         }
@@ -123,8 +131,8 @@ const ProvaFormDialog: React.FC<ProvaFormDialogProps> = ({ open, onClose, onSave
         // Limpar campos vazios para não enviar strings vazias
         const payload: CreateProva = {
             ...formData,
-            tempoObjetivo: formData.tempoObjetivo || undefined,
-            tempoRealizado: formData.tempoRealizado || undefined,
+            tempoObjetivo: comSegundos(formData.tempoObjetivo),
+            tempoRealizado: comSegundos(formData.tempoRealizado),
             feedbackProva: formData.feedbackProva || undefined,
             inicioPreparacao: formData.inicioPreparacao || undefined,
         };

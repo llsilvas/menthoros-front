@@ -5,6 +5,7 @@ import CoachPlanReviewPage from './CoachPlanReviewPage';
 import type { PlanoSemanalDto } from '../../../types/PlanoReview';
 import type { CoachLayoutOutletContext } from '../layout/CoachLayout';
 import * as useTreinoHook from '../../../hooks/useTreinoPlanejado';
+import { ApiError } from '../../../api/core/ApiError';
 
 vi.mock('react-router', async () => {
     const actual = await vi.importActual<typeof import('react-router')>('react-router');
@@ -12,6 +13,12 @@ vi.mock('react-router', async () => {
 });
 
 vi.mock('../../../hooks/useTreinoPlanejado');
+// O diálogo real puxa o DataGrid (CSS que o Vitest não carrega).
+vi.mock('../../../components/features/provas/ProvasDialog', () => ({
+    default: ({ atletaId, onClose }: { atletaId: string; onClose: () => void }) => (
+        <button onClick={onClose}>dialogo-provas {atletaId}</button>
+    ),
+}));
 
 const STUB: PlanoSemanalDto = {
     id: 'plano-1',
@@ -300,5 +307,48 @@ describe('CoachPlanReviewPage', () => {
             expect(reviewFetchPendentes).toHaveBeenCalled();
             expect(screen.getByText(/LONGO adicionado/i)).toBeInTheDocument();
         });
+    });
+});
+
+describe('CoachPlanReviewPage — treino da prova (fix-prova-treino-somente-leitura)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        stubTreinoHook();
+    });
+
+    const comProva: PlanoSemanalDto = {
+        ...STUB,
+        atletaId: 'atleta-1',
+        treinosPlanejados: [{ id: 'treino-p', diaSemana: 'DOMINGO', tipoTreino: 'PROVA', distanciaKm: 10, provaId: 'prova-1' }],
+    };
+
+    it('"Editar prova" abre o diálogo do atleta e fechar recarrega os pendentes', async () => {
+        const recarregar = vi.fn().mockResolvedValue(undefined);
+        mockContext({ reviewPendentes: [comProva], reviewFetchPendentes: recarregar });
+        render(<CoachPlanReviewPage />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Editar prova' }));
+        fireEvent.click(screen.getByRole('button', { name: 'dialogo-provas atleta-1' }));
+
+        await waitFor(() => expect(recarregar).toHaveBeenCalled());
+        expect(screen.queryByRole('button', { name: /dialogo-provas/ })).toBeNull();
+    });
+
+    it('exclusão recusada mostra a mensagem do backend', async () => {
+        vi.mocked(useTreinoHook.useTreinoPlanejado).mockReturnValue({
+            isSaving: false, isDeleting: false, saveError: null, deleteError: null,
+            editarTreino: mockEditarTreino, adicionarTreino: mockAdicionarTreino,
+            excluirTreino: vi.fn().mockRejectedValue(new ApiError(
+                { method: 'DELETE', url: '/x' },
+                { url: '/x', ok: false, status: 422, statusText: '', body: { message: 'Edite ou cancele a prova.' } },
+                '422')),
+        });
+        mockContext({ reviewPendentes: [STUB] });
+        render(<CoachPlanReviewPage />);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Excluir treino' })[0]);
+        fireEvent.click(screen.getByRole('button', { name: /^excluir$/i }));
+
+        expect(await screen.findByText('Edite ou cancele a prova.')).toBeInTheDocument();
     });
 });

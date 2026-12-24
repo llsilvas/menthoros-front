@@ -72,7 +72,7 @@ export default function AthleteRaceFormPage() {
         <Box>
           <Typography variant="h3">{editando ? 'Editar prova' : 'Cadastrar prova'}</Typography>
           <Typography variant="body2" sx={{ color: surface[400] }}>
-            {editando ? 'Mudanças de data, distância ou alvo avisam seu treinador.' : 'A partir da distância, calculamos o tempo de preparação recomendado.'}
+            {editando ? 'Mudanças de data, distância, alvo ou tempo objetivo avisam seu treinador.' : 'A partir da distância, calculamos o tempo de preparação recomendado.'}
           </Typography>
         </Box>
       </Box>
