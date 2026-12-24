@@ -23,6 +23,12 @@ vi.mock('../../../hooks/useUserInfo');
 vi.mock('../../../api/services/SugestaoService');
 vi.mock('../../../api/services/ContratoAtletaService');
 vi.mock('../../../api/services/CoachAthleteZonesService');
+// O diálogo real puxa o DataGrid (CSS que o Vitest não carrega).
+vi.mock('../../../components/features/provas/ProvasDialog', () => ({
+    default: ({ atletaId, onClose }: { atletaId: string; onClose: () => void }) => (
+        <button onClick={onClose}>dialogo-provas {atletaId}</button>
+    ),
+}));
 vi.mock('../../athlete/components/PMCChart', () => ({
     default: () => <div data-testid="pmc-chart" />,
 }));
@@ -136,6 +142,19 @@ describe('CoachAthleteProfilePage', () => {
         mockHook({ isLoading: true, profile: null });
         renderPage();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    it('"Gerenciar provas" abre o diálogo e fechar recarrega perfil e provas', async () => {
+        const fetchProfile = vi.fn();
+        const { fetchRaces } = mockRaces([], []);
+        mockHook({ profile: STUB_PROFILE, fetchProfile });
+        renderPage();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Gerenciar provas' }));
+        await userEvent.click(screen.getByRole('button', { name: 'dialogo-provas uuid-1' }));
+
+        expect(fetchProfile).toHaveBeenCalled();
+        expect(fetchRaces).toHaveBeenCalled();
     });
 
     it('exibe nome e nível do atleta após carregar', () => {

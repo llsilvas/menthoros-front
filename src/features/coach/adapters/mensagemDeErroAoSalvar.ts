@@ -14,11 +14,11 @@ export class DataNaoAplicadaError extends Error {
  * 409/422 trazem a mensagem do backend, escrita para o treinador; o resto vira genérica. A data não
  * aplicada também passa: repetir não resolve, e o treinador precisa saber que o move não entrou.
  */
-export function mensagemDeErroAoSalvar(err: unknown): string {
+export function mensagemDeErroAoSalvar(err: unknown, generica = MSG_ERRO_SALVAR): string {
     if (err instanceof DataNaoAplicadaError) return err.message;
     if (err instanceof ApiError && (err.status === 409 || err.status === 422)) {
         const message = (err.body as { message?: unknown } | undefined)?.message;
         if (typeof message === 'string' && message.trim()) return message;
     }
-    return MSG_ERRO_SALVAR;
+    return generica;
 }

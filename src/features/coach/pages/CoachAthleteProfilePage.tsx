@@ -29,6 +29,7 @@ import { RecentSuggestionsPanel } from '../components/RecentSuggestionsPanel';
 import { RecentTrainingsPanel } from '../components/RecentTrainingsPanel';
 import { MelhoresEsforcosPanel } from '../components/MelhoresEsforcosPanel';
 import { KudosDialog } from '../components/KudosDialog';
+import ProvasDialog from '../../../components/features/provas/ProvasDialog';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { resolveStatusCobrancaBadge, formatProximoVencimento } from '../adapters/cobrancaAdapters';
 import { useAthleteProfile } from '../../../hooks/useAthleteProfile';
@@ -92,6 +93,7 @@ export default function CoachAthleteProfilePage() {
     const navigate = useNavigate();
     const [pmcRange, setPmcRange] = useState<PMCRange>('12w');
     const [kudosOpen, setKudosOpen] = useState(false);
+    const [provasOpen, setProvasOpen] = useState(false);
     const { roles } = useUserInfo();
     const isProprietario = Boolean(roles?.includes('PROPRIETARIO'));
 
@@ -281,6 +283,7 @@ export default function CoachAthleteProfilePage() {
                                 onGerarPlano={() => navigate('/coach/inbox')}
                                 onRevisarPlano={() => navigate('/coach/planos/revisao')}
                                 onTreinoEditado={fetchProfile}
+                                onEditarProva={() => setProvasOpen(true)}
                                 canal={buildWatchChannelFromConexao(profile.conexaoCanal)}
                             />
                         </SectionCard>
@@ -332,6 +335,9 @@ export default function CoachAthleteProfilePage() {
                     {/* Provas — 6 colunas (atleta-cadastra-prova, D8) */}
                     <Grid size={{ xs: 12, md: 6 }}>
                         <SectionCard title="Provas">
+                            <Button size="small" variant="outlined" onClick={() => setProvasOpen(true)} sx={{ mb: 1.5 }}>
+                                Gerenciar provas
+                            </Button>
                             <AthleteRacesPanel
                                 races={provasVm}
                                 loading={provasLoading}
@@ -364,6 +370,15 @@ export default function CoachAthleteProfilePage() {
                     )}
                 </Grid>
             ) : null}
+
+            {provasOpen && (
+                <ProvasDialog
+                    open
+                    atletaId={atletaId}
+                    atletaNome={profile?.nomeAtleta ?? ''}
+                    onClose={() => { setProvasOpen(false); void fetchProfile(); void fetchRaces(); }}
+                />
+            )}
 
             <KudosDialog
                 open={kudosOpen}

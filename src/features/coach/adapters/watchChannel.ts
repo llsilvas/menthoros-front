@@ -21,6 +21,7 @@ export function buildWatchChannelFromConexao(conexao: ConexaoCanalDto | null | u
 const ROTULO_RECUSA: Record<string, string> = {
     PAST_DAY: 'Treino de dia passado — não editável',
     TODAY_ON_WATCH: 'Treino de hoje já está no relógio',
+    PROVA_VINCULADA: 'Treino da prova — edite a prova no perfil do atleta',
 };
 
 const ROTULO_EXECUCAO: Record<string, string> = {

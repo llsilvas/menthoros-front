@@ -34,6 +34,7 @@ export function pendingChipLabel(motivo: MotivoRevisaoProva | undefined, alvoAnt
     case 'DATA_ALTERADA': return 'Data alterada';
     case 'ALVO_TROCADA': return alvoAnteriorNome ? `Alvo trocada (antes ${alvoAnteriorNome})` : 'Alvo trocada';
     case 'CANCELADA': return 'Cancelada pelo atleta';
+    case 'TEMPO_ALTERADO': return 'Tempo objetivo alterado';
     default: return 'Alterada';
   }
 }

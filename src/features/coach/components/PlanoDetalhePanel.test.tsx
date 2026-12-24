@@ -155,3 +155,30 @@ describe('PlanoDetalhePanel — card do treino legível e acionável', () => {
         expect(screen.queryByTestId('legenda-marcadores')).not.toBeInTheDocument();
     });
 });
+
+describe('PlanoDetalhePanel — treino da prova somente leitura (fix-prova-treino-somente-leitura)', () => {
+    const comAcoes = (plano: PlanoSemanalDto) => {
+        const onEditarProva = vi.fn();
+        render(
+            <PlanoDetalhePanel plano={plano} isActing={false} onAprovar={vi.fn()} onRejeitar={vi.fn()}
+                onEditarTreino={vi.fn()} onExcluirTreino={vi.fn()} onEditarProva={onEditarProva} />,
+        );
+        return onEditarProva;
+    };
+
+    it('só o treino comum tem editar/excluir; a prova oferece "Editar prova"', async () => {
+        const onEditarProva = comAcoes(BASE);
+
+        expect(screen.getAllByRole('button', { name: 'Editar treino' })).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: 'Excluir treino' })).toHaveLength(1);
+        await userEvent.click(screen.getByRole('button', { name: 'Editar prova' }));
+        expect(onEditarProva).toHaveBeenCalled();
+    });
+
+    it('PROVA sem provaId segue editável', () => {
+        comAcoes({ ...BASE, treinosPlanejados: [{ id: 't3', diaSemana: 'DOMINGO', tipoTreino: 'PROVA', distanciaKm: 5 }] });
+
+        expect(screen.getByRole('button', { name: 'Editar treino' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Editar prova' })).toBeNull();
+    });
+});

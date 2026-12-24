@@ -57,3 +57,9 @@ describe('pendingChipLabel', () => {
     expect(pendingChipLabel(undefined)).toBe('Alterada');
   });
 });
+
+describe('pendingChipLabel — tempo objetivo (fix-prova-treino-somente-leitura)', () => {
+  it('rotula TEMPO_ALTERADO', () => {
+    expect(pendingChipLabel('TEMPO_ALTERADO')).toBe('Tempo objetivo alterado');
+  });
+});

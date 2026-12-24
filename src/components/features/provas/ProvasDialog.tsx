@@ -19,6 +19,7 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid, GridActionsCellItem } from '@mui/x-data-grid';
 import type { GridColDef, GridRowParams } from '@mui/x-data-grid';
 import { useProvas } from '../../../hooks/useProvas';
+import { useUserInfo } from '../../../hooks/useUserInfo';
 import { primary, surface, content } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
 import { CoachDialog } from '../../../shared/components/CoachDialog';
@@ -58,6 +59,7 @@ const ProvasDialog: React.FC<ProvasDialogProps> = ({ open, onClose, atletaId, at
         clearError,
     } = useProvas();
 
+    const { roles } = useUserInfo();
     const [formOpen, setFormOpen] = useState(false);
     const [selectedProva, setSelectedProva] = useState<Prova | undefined>(undefined);
 
@@ -90,7 +92,11 @@ const ProvasDialog: React.FC<ProvasDialogProps> = ({ open, onClose, atletaId, at
     };
 
     const handleDelete = async (provaId: string, nomeProva: string) => {
-        if (window.confirm(`Tem certeza que deseja excluir a prova "${nomeProva}"?`)) {
+        // O DELETE só apaga de verdade para ADMIN; para os demais o backend cancela a prova.
+        const pergunta = roles?.includes('ADMIN')
+            ? `Tem certeza que deseja excluir a prova "${nomeProva}"?`
+            : `Tem certeza que deseja cancelar a prova "${nomeProva}"? Ela fica no histórico como cancelada.`;
+        if (window.confirm(pergunta)) {
             await deleteProva(atletaId, provaId);
         }
     };
