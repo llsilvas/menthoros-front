@@ -43,6 +43,8 @@ export function useAthleteWorkoutAnalysis(treinoRealizadoId: string | null) {
 
         const consultar = async (primeira: boolean) => {
             if (primeira) {
+                // Sem isso, a leitura anterior (ex.: "aguardando relato") segue na tela durante o recarregar.
+                setAnalysis(null);
                 setStatus('loading');
                 setError(null);
             }

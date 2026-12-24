@@ -160,6 +160,9 @@ describe('useAthleteWorkoutAnalysis', () => {
         expect(result.current.status).toBe('aguardando_relato');
 
         act(() => result.current.recarregar());
+        // Enquanto a nova leitura voa, a antiga ("aguardando relato") não pode seguir na tela.
+        expect(result.current.status).toBe('loading');
+        expect(result.current.analysis).toBeNull();
         await flush();
 
         expect(getByRealizado).toHaveBeenCalledTimes(2);
