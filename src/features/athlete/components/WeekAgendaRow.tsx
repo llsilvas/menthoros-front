@@ -59,6 +59,7 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
   const hoje = dia.isToday;
   const w = dia.workout;
   const isProva = w?.treino.tipoTreino === 'PROVA';
+  const rotuloPulo = w ? rotuloDoStatus(w.treino) : null;
   // Concluído com realizado abre o detalhe mesmo sem etapas — é lá que a análise mora (QA/Codex).
   const abreDetalhe = (w?.temEtapas ?? false) || (dia.status === 'concluido' && Boolean(w?.treinoRealizadoId));
   const clicavel = w !== null;
@@ -128,9 +129,9 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
               {isProva
                 ? metaLinhaProva(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinhaProva(dia)}</Typography>
                 : metaLinha(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinha(dia)}</Typography>}
-              {rotuloDoStatus(w.treino) && (
+              {rotuloPulo && (
                 <Typography data-testid="dia-rotulo-pulo" variant="caption" sx={{ color: surface[400] }}>
-                  {rotuloDoStatus(w.treino)}
+                  {rotuloPulo}
                 </Typography>
               )}
               {dia.emRevisao && (

@@ -21,7 +21,7 @@ export function AdherenceBlock({ reading }: AdherenceBlockProps) {
       </Box>
       {reading.pulosDeclarados > 0 && (
         <Typography variant="caption" data-testid="progress-adherence-skips" sx={{ color: surface[400] }}>
-          {reading.pulosDeclarados === 1 ? '1 pulo declarado' : `${reading.pulosDeclarados} pulos declarados`} · seu coach vê o motivo
+          {reading.pulosDeclarados === 1 ? '1 pulo declarado' : `${reading.pulosDeclarados} pulos declarados`}
         </Typography>
       )}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1, alignItems: 'end' }}>

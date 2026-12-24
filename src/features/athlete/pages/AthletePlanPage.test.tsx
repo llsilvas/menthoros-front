@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createHashRouter, RouterProvider } from 'react-router';
 import AthletePlanPage from './AthletePlanPage';
@@ -238,6 +238,37 @@ describe('AthletePlanPage', () => {
       const confirmar = await screen.findByRole('button', { name: /confirmar/i });
       await userEvent.click(confirmar);
       expect(pular).toHaveBeenCalledWith('t-sex', undefined);
+    });
+
+    it('QA: o motivo do pulo anterior não fica marcado ao declarar outro dia', async () => {
+      mock(SEMANA);
+      vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockResolvedValue({} as never);
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      let dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('radio', { name: /^dor$/i }));
+      await userEvent.click(within(dialog).getByRole('button', { name: /confirmar/i }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      await abrir('2026-12-18');
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /pulei este treino/i }));
+      dialog = await screen.findByRole('dialog', { name: /pulei este treino/i });
+      expect(within(dialog).getByRole('radio', { name: /^dor$/i })).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('QA: Esc não fecha o diálogo enquanto a declaração está em envio', async () => {
+      mock(SEMANA);
+      vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockReturnValue(new Promise(() => {}) as never);
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirmar/i }));
+      // o Confirmar desabilitado perde o foco; o Esc vai direto no diálogo, onde o MUI escuta.
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      // espera a transição de saída do MUI: sem isso o diálogo ainda está no DOM mesmo fechando.
+      await new Promise((r) => setTimeout(r, 600));
+      expect(screen.getByRole('button', { name: /confirmando/i })).toBeVisible();
     });
 
     it('3.3/3.12: semana já fechada para o atleta (plano.hoje na segunda) não oferece', async () => {

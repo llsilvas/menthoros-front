@@ -143,10 +143,13 @@ export default function AthletePlanPage() {
 
           <WorkoutDetailDrawer dia={detalhe} onClose={() => setDetalhe(null)} onRegister={registrar} onDeclareSkip={abrirPulo} />
 
+          {/* key: remonta por dia, senão o motivo do pulo anterior vem marcado e vira PULO_DOR falso. */}
           <SkipWorkoutDialog
+            key={puloDe?.iso ?? 'fechado'}
             open={puloDe !== null}
             title="Pulei este treino"
-            onClose={() => setPuloDe(null)}
+            // Fechar no meio do envio esconderia o erro do POST.
+            onClose={() => { if (!declarando) setPuloDe(null); }}
             onConfirm={confirmarPulo}
             submitting={declarando}
             error={puloError?.message}
