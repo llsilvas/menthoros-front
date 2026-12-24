@@ -23,6 +23,8 @@ export interface WeekAgendaRowProps {
   /** Linha com etapas: abre o detalhe (drawer). */
   onOpenDetail: (dia: AgendaDay) => void;
   onRegister: () => void;
+  /** Dia passado da semana aberta: abre a declaração de pulo (A6). */
+  onDeclareSkip?: (dia: AgendaDay) => void;
 }
 
 function metaLinha(dia: AgendaDay): string {
@@ -53,7 +55,7 @@ function StatusIcon({ status }: { status: AgendaDay['status'] }) {
 }
 
 /** Uma linha da agenda (design D1/D4): estado por ícone, sem borda lateral; hoje com anel lime. */
-export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegister }: WeekAgendaRowProps) {
+export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegister, onDeclareSkip }: WeekAgendaRowProps) {
   const hoje = dia.isToday;
   const w = dia.workout;
   const isProva = w?.treino.tipoTreino === 'PROVA';
@@ -180,6 +182,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
           {hoje && (
             <Button variant="contained" onClick={onRegister} sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 44, fontWeight: 700, alignSelf: 'flex-start', '&:hover': { bgcolor: primary[400] } }}>
               Registrar treino
+            </Button>
+          )}
+          {dia.podeDeclararPulo && onDeclareSkip && (
+            <Button variant="outlined" onClick={() => onDeclareSkip(dia)} sx={{ borderColor: surface[600], color: surface[200], minHeight: 44, alignSelf: 'flex-start' }}>
+              Pulei este treino
             </Button>
           )}
         </Box>

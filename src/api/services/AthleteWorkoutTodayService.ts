@@ -1,4 +1,5 @@
 import type { ExecucaoParcialInput, MotivoPulo, TreinoHoje } from '../../types/AthleteWorkoutToday';
+import type { TreinoPlanejado } from '../../types/TreinoPlanejado';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -29,6 +30,22 @@ export class AthleteWorkoutTodayService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/atletas/me/treinos/hoje/pular',
+            body: motivo ? { motivo } : undefined,
+            mediaType: 'application/json',
+        });
+    }
+
+    /**
+     * Declara o pulo de um treino da semana até o fim do domingo, no fuso do atleta. 422 com
+     * `message` quando o estado ou a janela não aceitam.
+     * @returns TreinoPlanejado o treino já com o pulo
+     * @throws ApiError
+     */
+    public static pularTreino(treinoPlanejadoId: string, motivo?: MotivoPulo): CancelablePromise<TreinoPlanejado> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/me/treinos/{treinoPlanejadoId}/pular',
+            path: { treinoPlanejadoId },
             body: motivo ? { motivo } : undefined,
             mediaType: 'application/json',
         });
