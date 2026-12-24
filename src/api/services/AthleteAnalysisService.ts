@@ -6,8 +6,9 @@ export class AthleteAnalysisService {
 
     /**
      * Análise pós-treino do atleta autenticado para um treino realizado dele.
-     * `null` quando não há nada a mostrar (HTTP 204: treino não elegível, análise falhou,
-     * bloco indisponível ou recurso desligado). `404` quando o realizado não é do atleta.
+     * Sem análise pronta, o `200` traz `estado` (`AGUARDANDO_RELATO` | `SEM_ANALISE`) e nenhum `status`.
+     * `null` (HTTP 204) só com o recurso desligado ou análise anterior ao estado (fix-analysis-block-reason,
+     * D2.1). `404` quando o realizado não é do atleta.
      */
     public static async getByRealizado(
         treinoRealizadoId: string,

@@ -190,4 +190,14 @@ describe('buildWorkoutAnalysisView', () => {
             expect(view.verdict).toBeNull();
         });
     });
+
+    // fix-analysis-block-reason, 3.10
+    it.each([
+        [{ estado: 'AGUARDANDO_RELATO' as const }, 'aguardando_relato'],
+        [{ estado: 'SEM_ANALISE' as const }, 'sem_analise'],
+        [{ status: 'PENDING' as const }, 'pending'],
+        [{ status: 'COMPLETED' as const }, 'done'],
+    ])('%o vira %s', (campos, esperado) => {
+        expect(buildWorkoutAnalysisView({ ...campos, executado: { rpe: 7 } }).status).toBe(esperado);
+    });
 });

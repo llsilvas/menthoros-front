@@ -48,6 +48,7 @@ function SectionLabel({ children, color = surface[400] }: { children: string; co
  */
 export function WorkoutAnalysisCard({ view, embedded = false }: WorkoutAnalysisCardProps) {
     const pendente = view.status === 'pending';
+    const semTexto = view.status === 'aguardando_relato' || view.status === 'sem_analise';
     const [expandido, setExpandido] = useState(false);
 
     const corpo = (
@@ -92,7 +93,14 @@ export function WorkoutAnalysisCard({ view, embedded = false }: WorkoutAnalysisC
                 </Typography>
             )}
 
-            {pendente ? (
+            {semTexto ? (
+                // Texto público da Q3: nunca diz por que não há análise (A7, A9) nem promete aviso ao coach.
+                <Typography role="status" sx={{ fontSize: '0.8125rem', lineHeight: '18px', color: surface[400], textWrap: 'pretty' }}>
+                    {view.status === 'aguardando_relato'
+                        ? 'Aguardando seu relato. Conte como foi para receber a análise deste treino.'
+                        : 'Sem análise para este treino.'}
+                </Typography>
+            ) : pendente ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} role="status">
                     <Typography sx={{ fontSize: '0.8125rem', lineHeight: '18px', color: surface[400] }}>
                         Analisando o seu treino… pode fechar, fica guardado aqui.

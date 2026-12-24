@@ -49,6 +49,9 @@ async function mockarBase(page: Page) {
   await page.route('**/api/v1/users/me**', (route) => route.fulfill(json(ME)))
   // `[]` do coringa viraria uma temporada inválida no card; sem temporada = 204.
   await page.route('**/api/v1/atletas/me/season-plan', (route) => route.fulfill({ status: 204, body: '' }))
+  // A Home consulta a análise do realizado de hoje mesmo sem feedback (fix-analysis-block-reason, D2.2);
+  // o `[]` do coringa não é resposta possível do endpoint (204 ou objeto).
+  await page.route('**/api/v1/atletas/me/realizados/*/analise', (route) => route.fulfill({ status: 204, body: '' }))
 }
 
 test.use({ viewport: { width: 390, height: 844 } })

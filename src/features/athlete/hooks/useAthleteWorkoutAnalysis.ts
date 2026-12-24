@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AthleteAnalysisService } from '../../../api/services/AthleteAnalysisService';
 import type { AthleteWorkoutAnalysis } from '../../../types/AthleteWorkoutAnalysis';
 
@@ -7,7 +7,9 @@ export type UseAthleteWorkoutAnalysisStatus =
     | 'loading'   // primeira consulta em andamento
     | 'pending'   // 200 PENDING — análise processando
     | 'done'      // 200 COMPLETED
-    | 'empty'     // 204 — sem card (não elegível, falhou, bloqueado ou desligado)
+    | 'aguardando_relato' // 200 estado AGUARDANDO_RELATO — sem RPE; o "Como foi?" dispara a análise
+    | 'sem_analise'       // 200 estado SEM_ANALISE — não haverá análise
+    | 'empty'     // 204 — sem card (recurso desligado ou análise anterior ao estado)
     | 'error';
 
 /** 15 s entre consultas em `pending`, por até 3 min (design D5) — a análise leva ~30–60 s. */
@@ -24,6 +26,8 @@ export function useAthleteWorkoutAnalysis(treinoRealizadoId: string | null) {
     const [analysis, setAnalysis] = useState<AthleteWorkoutAnalysis | null>(null);
     const [status, setStatus] = useState<UseAthleteWorkoutAnalysisStatus>('idle');
     const [error, setError] = useState<Error | null>(null);
+    // O id não muda depois do "Como foi?": recarregar força a nova leitura (fix-analysis-block-reason, 3.6).
+    const [versao, setVersao] = useState(0);
 
     useEffect(() => {
         if (!treinoRealizadoId) {
@@ -52,6 +56,10 @@ export function useAthleteWorkoutAnalysis(treinoRealizadoId: string | null) {
                     return;
                 }
                 setAnalysis(dto);
+                if (dto.estado) {
+                    setStatus(dto.estado === 'AGUARDANDO_RELATO' ? 'aguardando_relato' : 'sem_analise');
+                    return;
+                }
                 if (dto.status === 'COMPLETED') {
                     setStatus('done');
                     return;
@@ -73,7 +81,9 @@ export function useAthleteWorkoutAnalysis(treinoRealizadoId: string | null) {
             cancelado = true;
             if (timer) clearTimeout(timer);
         };
-    }, [treinoRealizadoId]);
+    }, [treinoRealizadoId, versao]);
 
-    return { analysis, status, error, loading: status === 'loading' };
+    const recarregar = useCallback(() => setVersao((v) => v + 1), []);
+
+    return { analysis, status, error, loading: status === 'loading', recarregar };
 }

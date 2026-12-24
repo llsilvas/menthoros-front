@@ -12,6 +12,9 @@ import { getSafeValue } from '../../../utils/safeValues';
 import { ROUTES } from '../../../constants/routes';
 import { rpeLabel } from '../../../types/Rpe';
 import { useAthleteWorkoutAnalysis } from '../hooks/useAthleteWorkoutAnalysis';
+import { useAthleteFeedback } from '../hooks/useAthleteFeedback';
+import { TodayFeedbackCard } from './TodayFeedbackCard';
+import type { Sensacao } from '../../../types/AthleteFeedback';
 import { buildWorkoutAnalysisView } from '../adapters/buildWorkoutAnalysisView';
 import { WorkoutAnalysisCard } from './WorkoutAnalysisCard';
 import { ShareWorkoutButton } from './share/ShareWorkoutButton';
@@ -39,11 +42,21 @@ export function WorkoutDetailDrawer({ dia, onClose, onRegister, onDeclareSkip }:
   // Análise da IA para treino concluído (analise-ia-treino-atleta): id nulo desliga o hook.
   const concluido = dia?.status === 'concluido';
   const treinoRealizadoId = concluido ? dia?.workout?.treinoRealizadoId ?? null : null;
-  const { analysis, status: analysisStatus } = useAthleteWorkoutAnalysis(treinoRealizadoId);
+  const { analysis, status: analysisStatus, recarregar } = useAthleteWorkoutAnalysis(treinoRealizadoId);
+  const { enviar: enviarFeedback, enviando: feedbackEnviando, error: feedbackError } = useAthleteFeedback();
   const analysisView = useMemo(() => (analysis ? buildWorkoutAnalysisView(analysis) : null), [analysis]);
   const rpeRealizado = dia?.workout?.treino.percepcaoEsforcoRealizado;
 
   const aberto = dia !== null && treino !== null;
+  const comCard = analysisStatus === 'done' || analysisStatus === 'pending'
+    || analysisStatus === 'aguardando_relato' || analysisStatus === 'sem_analise';
+
+  // "Como foi?" do estado "aguardando relato" (A11): o id não muda, então a análise é relida à mão.
+  const handleFeedbackSubmit = async (input: { percepcaoEsforco: number; sensacoes: Sensacao[]; comentario?: string }) => {
+    if (!treinoRealizadoId) return;
+    await enviarFeedback(treinoRealizadoId, input);
+    recarregar();
+  };
 
   return (
     <Drawer anchor="bottom" open={aberto} onClose={onClose} PaperProps={{ sx: { bgcolor: elevation.panel, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '90vh' } }}>
@@ -79,8 +92,17 @@ export function WorkoutDetailDrawer({ dia, onClose, onRegister, onDeclareSkip }:
             <Typography variant="body1" sx={{ color: surface[300] }}>{dia.workout.description}</Typography>
           )}
 
-          {concluido && analysisView && (analysisStatus === 'done' || analysisStatus === 'pending') && (
+          {concluido && analysisView && comCard && (
             <WorkoutAnalysisCard view={analysisView} />
+          )}
+
+          {concluido && treinoRealizadoId && analysisStatus === 'aguardando_relato' && (
+            <TodayFeedbackCard
+              realizado={{ id: treinoRealizadoId, percepcaoEsforco: rpeRealizado }}
+              onSubmit={handleFeedbackSubmit}
+              submitting={feedbackEnviando}
+              error={feedbackError ? 'Não foi possível salvar. Tente novamente.' : undefined}
+            />
           )}
 
           {concluido && analysisStatus === 'error' && (
