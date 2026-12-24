@@ -618,6 +618,19 @@ describe('AthleteHomePage', () => {
       expect(screen.queryByText(/Sua semana foi encerrada/)).toBeNull();
     });
 
+    // 3.14 (Q14 a): com a 2.15 o plano recebido é o da semana do hoje do atleta, não o seguinte aprovado.
+    it('3.14: plano corrente CONCLUIDO com 1 PERDIDO (resposta da 2.15) mostra o banner', () => {
+      mockHome(); mockPlano({ ...planoEncerrado(['PERDIDO', 'REALIZADO']), hoje: '2026-07-05' });
+      renderPage();
+      expect(screen.getByText(/Sua semana foi encerrada/)).toBeInTheDocument();
+    });
+
+    it('3.14: plano corrente EM_ANDAMENTO, com a semana seguinte aprovada no backend, não mostra', () => {
+      mockHome(); mockPlano({ ...planoEncerrado(['PERDIDO', 'REALIZADO']), status: 'EM_ANDAMENTO', hoje: '2026-07-04' });
+      renderPage();
+      expect(screen.queryByText(/Sua semana foi encerrada/)).toBeNull();
+    });
+
     it('some ao dispensar (X)', async () => {
       mockHome(); mockPlano(planoEncerrado(['PERDIDO']));
       renderPage();
