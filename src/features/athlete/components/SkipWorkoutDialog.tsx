@@ -16,15 +16,17 @@ export interface SkipWorkoutDialogProps {
   onConfirm: (motivo?: MotivoPulo) => Promise<void>;
   submitting?: boolean;
   error?: string;
+  /** Título do diálogo; o default é o do treino de hoje. */
+  title?: string;
 }
 
 /** Motivo é opcional de propósito — o dado ajuda o coach, mas não pode virar fricção para pular. */
-export function SkipWorkoutDialog({ open, onClose, onConfirm, submitting = false, error }: SkipWorkoutDialogProps) {
+export function SkipWorkoutDialog({ open, onClose, onConfirm, submitting = false, error, title = 'Não vou conseguir hoje' }: SkipWorkoutDialogProps) {
   const [motivo, setMotivo] = useState<MotivoPulo | undefined>(undefined);
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>Não vou conseguir hoje</DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant="body2" sx={{ color: surface[400] }}>
           O motivo é opcional — ajuda seu coach a entender a semana.

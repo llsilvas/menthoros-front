@@ -79,6 +79,19 @@ describe('buildZonesReading', () => {
 });
 
 describe('buildAdherenceReading', () => {
+  it('3.6: soma os pulos declarados das 4 semanas sem mudar N, M nem o percentual', () => {
+    const base = [
+      { semanaInicio: '2026-08-10', totalPlanejado: 4, totalRealizado: 3, percentual: 75 },
+      { semanaInicio: '2026-08-24', totalPlanejado: 3, totalRealizado: 2, percentual: 67 },
+    ];
+    const r = buildAdherenceReading([{ ...base[0], declaredSkips: 1 }, { ...base[1], declaredSkips: 0 },
+      { semanaInicio: '2026-07-27', totalPlanejado: 2, totalRealizado: 0, percentual: 0, declaredSkips: 2 }], HOJE)!;
+    const semCampo = buildAdherenceReading(base, HOJE)!;
+    expect(r.pulosDeclarados).toBe(1);
+    expect([r.realizado, r.planejado, r.percentual]).toEqual([semCampo.realizado, semCampo.planejado, semCampo.percentual]);
+    expect(semCampo.pulosDeclarados).toBe(0);
+  });
+
   it('sempre 4 semanas, corrente marcada, semanas ausentes como "sem plano"; N de M e percentual', () => {
     const r = buildAdherenceReading([
       { semanaInicio: '2026-08-10', totalPlanejado: 4, totalRealizado: 3, percentual: 75 },

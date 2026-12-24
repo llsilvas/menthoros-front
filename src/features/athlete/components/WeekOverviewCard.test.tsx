@@ -26,6 +26,17 @@ function render(ui: React.ReactElement) {
 }
 
 describe('WeekOverviewCard', () => {
+  it('3.4/A7: pulado e sem registro com rótulos distintos nos pontos da semana', () => {
+    const dias = base.dias.map((d, i) => i === 1 ? { ...d, rotulo: 'pulado · dor' }
+      : i === 3 ? { ...d, status: 'sem_registro' as const, rotulo: 'sem registro' } : d);
+    render(<WeekOverviewCard overview={{ ...base, dias }} />);
+    const pontos = screen.getAllByTestId('home-week-day');
+    expect(pontos[1]).toHaveAttribute('data-status', 'pulado');
+    expect(pontos[1]).toHaveAccessibleName(/pulado · dor/);
+    expect(pontos[3]).toHaveAttribute('data-status', 'sem_registro');
+    expect(pontos[3]).toHaveAccessibleName(/sem registro/);
+  });
+
   it('mostra volume com uma casa, streak (região única) e a próxima prova', () => {
     render(<WeekOverviewCard overview={base} />);
     expect(screen.getByText('14,5')).toBeInTheDocument();

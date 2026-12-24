@@ -13,6 +13,16 @@ describe('TodaySkippedCard', () => {
     expect(onRegister).toHaveBeenCalled();
   });
 
+  it('3.11: variante "sem registro" não diz que o atleta pulou e oferece registrar', async () => {
+    const onRegister = vi.fn();
+    render(<TodaySkippedCard semRegistro motivoPulo="DOR" onRegister={onRegister} />);
+    expect(screen.getByText(/sem registro/i)).toBeInTheDocument();
+    expect(screen.queryByText(/pulou/i)).toBeNull();
+    expect(screen.queryByText(/dor/i)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /registrar treino/i }));
+    expect(onRegister).toHaveBeenCalled();
+  });
+
   it('sem motivo: não inventa um', () => {
     render(<TodaySkippedCard onRegister={vi.fn()} />);
     expect(screen.getByText(/hoje você pulou/i)).toBeInTheDocument();

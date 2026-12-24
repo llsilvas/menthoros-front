@@ -8,6 +8,9 @@ import { elevation } from '../../../shared/design-tokens';
 import { radius } from '../../../shared/design-tokens/density';
 import { WeekAgenda } from '../components/WeekAgenda';
 import { WorkoutDetailDrawer } from '../components/WorkoutDetailDrawer';
+import { SkipWorkoutDialog } from '../components/SkipWorkoutDialog';
+import { useDeclareWorkoutSkip } from '../hooks/useDeclareWorkoutSkip';
+import type { MotivoPulo } from '../../../types/AthleteWorkoutToday';
 import { buildWeekAgenda, type AgendaDay } from '../adapters/buildWeekAgenda';
 import { useAthletePlan } from '../../../hooks/useAthletePlan';
 import { useAthleteProvas } from '../../../hooks/useAthleteProvas';
@@ -25,6 +28,8 @@ export default function AthletePlanPage() {
   const { provas, loading: provasLoading, error: provasError, fetchProvas } = useAthleteProvas();
   const [expandedIso, setExpandedIso] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<AgendaDay | null>(null);
+  const [puloDe, setPuloDe] = useState<AgendaDay | null>(null);
+  const { declarar, declarando, error: puloError, limparErro } = useDeclareWorkoutSkip();
 
   useEffect(() => {
     fetchPlano();
@@ -40,6 +45,23 @@ export default function AthletePlanPage() {
   }, [agenda]);
 
   const registrar = () => navigate(ROUTES.ATHLETE_TRAINING_LOG);
+
+  const abrirPulo = (dia: AgendaDay) => {
+    limparErro();
+    setDetalhe(null);
+    setPuloDe(dia);
+  };
+
+  const confirmarPulo = async (motivo?: MotivoPulo) => {
+    const id = puloDe?.workout?.treino.id;
+    if (!id) return;
+    try {
+      await declarar(id, motivo);
+      setPuloDe(null);
+    } catch { /* puloError fica no diálogo */ }
+    // Recarrega nos dois casos: no 422 o plano mudou por baixo (semana fechou, treino registrado).
+    fetchPlano();
+  };
 
   const pct = agenda && plano && plano.volumePlanejadoKm > 0 ? Math.min(100, (plano.volumeRealizadoKm / plano.volumePlanejadoKm) * 100) : 0;
   const esperadoPct = agenda?.diaDaSemana ? (agenda.diaDaSemana / 7) * 100 : null;
@@ -116,9 +138,22 @@ export default function AthletePlanPage() {
             onToggle={(iso) => setExpandedIso((atual) => (atual === iso ? null : iso))}
             onOpenDetail={setDetalhe}
             onRegister={registrar}
+            onDeclareSkip={abrirPulo}
           />
 
-          <WorkoutDetailDrawer dia={detalhe} onClose={() => setDetalhe(null)} onRegister={registrar} />
+          <WorkoutDetailDrawer dia={detalhe} onClose={() => setDetalhe(null)} onRegister={registrar} onDeclareSkip={abrirPulo} />
+
+          {/* key: remonta por dia, senão o motivo do pulo anterior vem marcado e vira PULO_DOR falso. */}
+          <SkipWorkoutDialog
+            key={puloDe?.iso ?? 'fechado'}
+            open={puloDe !== null}
+            title="Pulei este treino"
+            // Fechar no meio do envio esconderia o erro do POST.
+            onClose={() => { if (!declarando) setPuloDe(null); }}
+            onConfirm={confirmarPulo}
+            submitting={declarando}
+            error={puloError?.message}
+          />
         </>
       )}
     </Box>

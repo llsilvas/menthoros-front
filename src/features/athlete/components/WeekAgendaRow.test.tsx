@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { WeekAgendaRow } from './WeekAgendaRow';
 import { workoutTypeColor } from '../../../theme/activeTheme';
 import type { AgendaDay } from '../adapters/buildWeekAgenda';
+import type { TreinoPlanejado } from '../../../types/TreinoPlanejado';
 
 function diaConcluido(analiseDisponivel: boolean): AgendaDay {
     return {
@@ -128,3 +129,41 @@ describe('WeekAgendaRow — dia em ajuste com outro treino visível (D1-sel)', (
     });
 });
 
+
+function diaPerdido(parcial: Partial<TreinoPlanejado>, status: AgendaDay['status']): AgendaDay {
+    return {
+        date: new Date(2026, 11, 18),
+        iso: '2026-12-18',
+        descansoPrescrito: false,
+        emRevisao: false,
+        isToday: false,
+        status,
+        workout: {
+            title: 'Contínuo',
+            description: '',
+            color: workoutTypeColor('CONTINUO'),
+            distanceEstimated: false,
+            temEtapas: false,
+            analiseDisponivel: false,
+            treino: { tipoTreino: 'CONTINUO', dataTreino: '2026-12-18', diaSemana: 'SEXTA', distanciaKm: 8, statusTreino: 'PERDIDO', ...parcial },
+        },
+    };
+}
+
+describe('WeekAgendaRow — pulado e sem registro (3.4, A7)', () => {
+    it('declarado com motivo: "pulado · dor"', () => {
+        renderRow(diaPerdido({ puladoEm: '2026-12-18T07:00:00', motivoPulo: 'DOR' }, 'pulado'));
+        expect(screen.getByText('pulado · dor')).toBeInTheDocument();
+    });
+
+    it('declarado sem motivo: "pulado"', () => {
+        renderRow(diaPerdido({ puladoEm: '2026-12-18T07:00:00' }, 'pulado'));
+        expect(screen.getByText('pulado')).toBeInTheDocument();
+    });
+
+    it('sem declaração: "sem registro", nunca "pulado"', () => {
+        renderRow(diaPerdido({}, 'sem_registro'));
+        expect(screen.getByText('sem registro')).toBeInTheDocument();
+        expect(screen.queryByText(/pulado/)).toBeNull();
+    });
+});

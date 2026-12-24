@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createHashRouter, RouterProvider } from 'react-router';
 import AthletePlanPage from './AthletePlanPage';
 import { useAthletePlan } from '../../../hooks/useAthletePlan';
 import { useAthleteProvas } from '../../../hooks/useAthleteProvas';
 import type { PlanoSemanal } from '../../../types/PlanoSemanal';
+import { AthleteWorkoutTodayService } from '../../../api/services/AthleteWorkoutTodayService';
+import { ApiError } from '../../../api/core/ApiError';
 
 const navigateMock = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
@@ -184,5 +186,109 @@ describe('AthletePlanPage', () => {
     renderPage();
     expect(screen.getByTestId('race-target-banner')).toBeInTheDocument();
     expect(screen.getByText(/ainda não aprovou o plano/i)).toBeInTheDocument();
+  });
+
+  describe('declaração de pulo pela agenda (3.3, 3.5, 3.12, 3.13)', () => {
+    // Sábado 19/12 no fuso do atleta, aparelho na segunda: a resposta da 2.15 traz a semana corrente.
+    const SEMANA: PlanoSemanal = {
+      id: 'p2', atletaId: 'a1', semanaInicio: '2026-12-14', semanaFim: '2026-12-20', hoje: '2026-12-19',
+      volumePlanejadoKm: 30, volumeRealizadoKm: 0, volumeAlvoKm: 30, status: 'EM_ANDAMENTO',
+      treinosPlanejados: [
+        { id: 't-qui', tipoTreino: 'FACIL', distanciaKm: 8, dataTreino: '2026-12-17', descricao: 'Trote',
+          statusTreino: 'PENDENTE', diaSemana: 'QUINTA' },
+        { id: 't-sex', tipoTreino: 'INTERVALADO', distanciaKm: 10, dataTreino: '2026-12-18', statusTreino: 'PENDENTE',
+          diaSemana: 'SEXTA', etapas: [{ ordem: 1, tipoEtapa: 'AQUECIMENTO', duracaoMin: 10, descricaoEtapa: 'Trote' }] },
+      ],
+    };
+    const linha = (iso: string) => screen.getAllByTestId('week-agenda-row')
+      .find((r) => within(r).queryAllByRole('button')[0]?.getAttribute('aria-label')?.includes(` ${Number(iso.slice(8))},`))!;
+    const abrir = (iso: string) => userEvent.click(within(linha(iso)).getAllByRole('button')[0]);
+
+    beforeEach(() => vi.setSystemTime(new Date(2026, 11, 21, 9, 0, 0)));
+
+    it('3.13: mostra a semana corrente do plano recebido e a linha de quinta oferece "Pulei este treino"', async () => {
+      mock(SEMANA);
+      renderPage();
+      expect(screen.getByText(/14 – 20 de dez/)).toBeInTheDocument();
+      await abrir('2026-12-17');
+      expect(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i })).toBeInTheDocument();
+    });
+
+    it('3.3: linha expandida envia o motivo e recarrega o plano', async () => {
+      const fetchPlano = vi.fn();
+      mock(SEMANA, { fetchPlano });
+      const pular = vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockResolvedValue({} as never);
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('radio', { name: /^dor$/i }));
+      await userEvent.click(within(dialog).getByRole('button', { name: /confirmar/i }));
+      expect(pular).toHaveBeenCalledWith('t-qui', 'DOR');
+      expect(fetchPlano).toHaveBeenCalledTimes(2);
+    });
+
+    it('3.3: drawer do treino com etapas também oferece a declaração', async () => {
+      mock(SEMANA);
+      const pular = vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockResolvedValue({} as never);
+      renderPage();
+      await abrir('2026-12-18');
+      const drawer = await screen.findByRole('dialog');
+      await userEvent.click(within(drawer).getByRole('button', { name: /pulei este treino/i }));
+      const confirmar = await screen.findByRole('button', { name: /confirmar/i });
+      await userEvent.click(confirmar);
+      expect(pular).toHaveBeenCalledWith('t-sex', undefined);
+    });
+
+    it('QA: o motivo do pulo anterior não fica marcado ao declarar outro dia', async () => {
+      mock(SEMANA);
+      vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockResolvedValue({} as never);
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      let dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('radio', { name: /^dor$/i }));
+      await userEvent.click(within(dialog).getByRole('button', { name: /confirmar/i }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      await abrir('2026-12-18');
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /pulei este treino/i }));
+      dialog = await screen.findByRole('dialog', { name: /pulei este treino/i });
+      expect(within(dialog).getByRole('radio', { name: /^dor$/i })).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('QA: Esc não fecha o diálogo enquanto a declaração está em envio', async () => {
+      mock(SEMANA);
+      vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockReturnValue(new Promise(() => {}) as never);
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirmar/i }));
+      // o Confirmar desabilitado perde o foco; o Esc vai direto no diálogo, onde o MUI escuta.
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      // espera a transição de saída do MUI: sem isso o diálogo ainda está no DOM mesmo fechando.
+      await new Promise((r) => setTimeout(r, 600));
+      expect(screen.getByRole('button', { name: /confirmando/i })).toBeVisible();
+    });
+
+    it('3.3/3.12: semana já fechada para o atleta (plano.hoje na segunda) não oferece', async () => {
+      mock({ ...SEMANA, hoje: '2026-12-21' });
+      renderPage();
+      await abrir('2026-12-17');
+      expect(screen.queryByRole('button', { name: /pulei este treino/i })).toBeNull();
+    });
+
+    it('3.12: 422 mostra a mensagem do backend e recarrega o plano', async () => {
+      const fetchPlano = vi.fn();
+      mock(SEMANA, { fetchPlano });
+      vi.spyOn(AthleteWorkoutTodayService, 'pularTreino').mockRejectedValue(new ApiError(
+        { method: 'POST', url: '' }, { url: '', ok: false, status: 422, statusText: '', body: { message: 'A semana deste treino já fechou' } }, 'x'));
+      renderPage();
+      await abrir('2026-12-17');
+      await userEvent.click(within(linha('2026-12-17')).getByRole('button', { name: /pulei este treino/i }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /confirmar/i }));
+      expect(await screen.findByText('A semana deste treino já fechou')).toBeInTheDocument();
+      expect(fetchPlano).toHaveBeenCalledTimes(2);
+    });
   });
 });

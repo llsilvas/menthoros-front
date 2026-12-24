@@ -13,6 +13,7 @@ import { primary, surface, semantic } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
 import type { AgendaDay } from '../adapters/buildWeekAgenda';
 import { formatKm } from '../../../utils/formatKm';
+import { rotuloDoStatus } from '../adapters/dayStatus';
 
 export interface WeekAgendaRowProps {
   dia: AgendaDay;
@@ -22,6 +23,8 @@ export interface WeekAgendaRowProps {
   /** Linha com etapas: abre o detalhe (drawer). */
   onOpenDetail: (dia: AgendaDay) => void;
   onRegister: () => void;
+  /** Dia passado da semana aberta: abre a declaração de pulo (A6). */
+  onDeclareSkip?: (dia: AgendaDay) => void;
 }
 
 function metaLinha(dia: AgendaDay): string {
@@ -47,15 +50,16 @@ function metaLinhaProva(dia: AgendaDay): string {
 
 function StatusIcon({ status }: { status: AgendaDay['status'] }) {
   if (status === 'concluido') return <DoneIcon sx={{ fontSize: 20, color: semantic.success[500] }} />;
-  if (status === 'pulado') return <SkippedIcon sx={{ fontSize: 20, color: surface[600] }} />;
+  if (status === 'pulado' || status === 'sem_registro') return <SkippedIcon sx={{ fontSize: 20, color: surface[600] }} />;
   return <ChevronIcon sx={{ fontSize: 20, color: surface[600] }} />;
 }
 
 /** Uma linha da agenda (design D1/D4): estado por ícone, sem borda lateral; hoje com anel lime. */
-export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegister }: WeekAgendaRowProps) {
+export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegister, onDeclareSkip }: WeekAgendaRowProps) {
   const hoje = dia.isToday;
   const w = dia.workout;
   const isProva = w?.treino.tipoTreino === 'PROVA';
+  const rotuloPulo = w ? rotuloDoStatus(w.treino) : null;
   // Concluído com realizado abre o detalhe mesmo sem etapas — é lá que a análise mora (QA/Codex).
   const abreDetalhe = (w?.temEtapas ?? false) || (dia.status === 'concluido' && Boolean(w?.treinoRealizadoId));
   const clicavel = w !== null;
@@ -125,6 +129,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
               {isProva
                 ? metaLinhaProva(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinhaProva(dia)}</Typography>
                 : metaLinha(dia) && <Typography variant="body2" sx={{ color: surface[400] }}>{metaLinha(dia)}</Typography>}
+              {rotuloPulo && (
+                <Typography data-testid="dia-rotulo-pulo" variant="caption" sx={{ color: surface[400] }}>
+                  {rotuloPulo}
+                </Typography>
+              )}
               {dia.emRevisao && (
                 <Typography data-testid="dia-em-ajuste" variant="caption" sx={{ color: surface[400] }}>
                   Outro treino deste dia está em ajuste
@@ -174,6 +183,11 @@ export function WeekAgendaRow({ dia, expanded, onToggle, onOpenDetail, onRegiste
           {hoje && (
             <Button variant="contained" onClick={onRegister} sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 44, fontWeight: 700, alignSelf: 'flex-start', '&:hover': { bgcolor: primary[400] } }}>
               Registrar treino
+            </Button>
+          )}
+          {dia.podeDeclararPulo && onDeclareSkip && (
+            <Button variant="outlined" onClick={() => onDeclareSkip(dia)} sx={{ borderColor: surface[600], color: surface[200], minHeight: 44, alignSelf: 'flex-start' }}>
+              Pulei este treino
             </Button>
           )}
         </Box>
