@@ -255,10 +255,17 @@ export default function CoachAthletesPage() {
       setAvisoAcao(`Convite enviado para ${actionTarget.nome}.`);
       closeAction();
     } catch (err) {
-      const status = (err as { status?: number } | null)?.status;
-      setErroAcao(status === 422
-        ? `${actionTarget.nome} não tem e-mail cadastrado. Edite o atleta, informe o e-mail e envie o convite de novo.`
-        : 'Não foi possível enviar o convite.');
+      const falha = err as { status?: number; body?: { code?: unknown } } | null;
+      // Decide pelo `code`, nunca só pelo status: o 409 também sai da corrida de duas emissões, que não
+      // tem `code`, e nesse caso "já tem conta" seria falso. Não reusa `describeAthleteSaveError`, que
+      // devolve o `message` do servidor quando falta `code`.
+      if (falha?.status === 409 && falha.body?.code === 'ATLETA_JA_VINCULADO') {
+        setErroAcao(`${actionTarget.nome} já tem conta de acesso. Peça para entrar pelo login; um novo convite não é necessário.`);
+      } else {
+        setErroAcao(falha?.status === 422
+          ? `${actionTarget.nome} não tem e-mail cadastrado. Edite o atleta, informe o e-mail e envie o convite de novo.`
+          : 'Não foi possível enviar o convite.');
+      }
       closeAction();
     } finally {
       setConvidando(false);
