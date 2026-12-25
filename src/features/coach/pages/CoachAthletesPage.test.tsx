@@ -7,6 +7,7 @@ import CoachAthletesPage from './CoachAthletesPage';
 import type { CoachLayoutOutletContext } from '../layout/CoachLayout';
 import { useCoachRoster } from '../../../hooks/useCoachRoster';
 import { AtletasService } from '../../../api/services/AtletasService';
+import { ApiError } from '../../../api/core/ApiError';
 import type { CoachAtletaResumo } from '../../../types/Coach';
 import { simularLarguraDaTela } from '../../../test/matchMedia';
 
@@ -313,6 +314,47 @@ describe('CoachAthletesPage — coluna de vencimento do plano', () => {
       const alerta = await screen.findByText(/não tem e-mail cadastrado/i);
       expect(alerta).toBeInTheDocument();
       expect(alerta.textContent).toMatch(/edite o atleta/i);
+    });
+
+    /**
+     * O 409 tem dois motivos no backend: atleta que já tem conta (com `code`) e corrida de duas
+     * emissões (sem `code`). Decidir pelo status faria o coach ouvir "já tem conta" numa corrida.
+     * O erro é um `ApiError` real, como o cliente gerado o lança, para o `body.code` chegar do jeito
+     * que chega em produção.
+     */
+    const conflito = (body: Record<string, unknown>) =>
+      new ApiError(
+        { method: 'POST', url: '/api/v1/atletas/a1/convite' },
+        { url: '/api/v1/atletas/a1/convite', ok: false, status: 409, statusText: 'Conflict', body },
+        'Conflict',
+      );
+
+    it('atleta que já tem conta: a mensagem manda entrar pelo login', async () => {
+      vi.mocked(AtletasService.convidarAtleta).mockRejectedValue(
+        conflito({ status: 409, error: 'Conflict', message: 'texto do servidor', code: 'ATLETA_JA_VINCULADO' }),
+      );
+      render(<MemoryRouter><CoachAthletesPage /></MemoryRouter>);
+
+      await userEvent.click(screen.getByRole('button', { name: /enviar convite/i }));
+      await userEvent.click(await screen.findByRole('button', { name: /stub-confirm/i }));
+
+      expect(await screen.findByText(
+        'Ana Silva já tem conta de acesso. Peça para entrar pelo login; um novo convite não é necessário.',
+      )).toBeInTheDocument();
+      expect(screen.queryByText(/texto do servidor/i)).not.toBeInTheDocument();
+    });
+
+    it('409 de corrida de emissões (sem code) mantém a mensagem genérica', async () => {
+      vi.mocked(AtletasService.convidarAtleta).mockRejectedValue(
+        conflito({ status: 409, error: 'Conflict', message: 'Já existe um convite sendo emitido para este atleta; tente de novo' }),
+      );
+      render(<MemoryRouter><CoachAthletesPage /></MemoryRouter>);
+
+      await userEvent.click(screen.getByRole('button', { name: /enviar convite/i }));
+      await userEvent.click(await screen.findByRole('button', { name: /stub-confirm/i }));
+
+      expect(await screen.findByText('Não foi possível enviar o convite.')).toBeInTheDocument();
+      expect(screen.queryByText(/já tem conta de acesso/i)).not.toBeInTheDocument();
     });
   });
 });
