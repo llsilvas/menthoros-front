@@ -59,6 +59,19 @@ describe('buildZonesReading', () => {
     expect(r2.dominante).toBe('z2');
   });
 
+  it('zona estimada: sinal propagado sem alterar os percentuais (A6)', () => {
+    const base = { z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100 };
+    const estimada = buildZonesReading({ ...base, zonesEstimated: true })!;
+    const medida = buildZonesReading({ ...base, zonesEstimated: false })!;
+    expect(estimada.estimated).toBe(true);
+    expect(medida.estimated).toBe(false);
+    expect(estimada.percentuais).toEqual(medida.percentuais);
+  });
+
+  it('resposta antiga sem o campo → não estimada (N1, A7)', () => {
+    expect(buildZonesReading({ z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100 })!.estimated).toBe(false);
+  });
+
   it('sem dados → null', () => {
     expect(buildZonesReading(null)).toBeNull();
     expect(buildZonesReading({ z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, duracaoTotalSegundos: 0 })).toBeNull();
@@ -66,6 +79,19 @@ describe('buildZonesReading', () => {
 });
 
 describe('buildAdherenceReading', () => {
+  it('3.6: soma os pulos declarados das 4 semanas sem mudar N, M nem o percentual', () => {
+    const base = [
+      { semanaInicio: '2026-08-10', totalPlanejado: 4, totalRealizado: 3, percentual: 75 },
+      { semanaInicio: '2026-08-24', totalPlanejado: 3, totalRealizado: 2, percentual: 67 },
+    ];
+    const r = buildAdherenceReading([{ ...base[0], declaredSkips: 1 }, { ...base[1], declaredSkips: 0 },
+      { semanaInicio: '2026-07-27', totalPlanejado: 2, totalRealizado: 0, percentual: 0, declaredSkips: 2 }], HOJE)!;
+    const semCampo = buildAdherenceReading(base, HOJE)!;
+    expect(r.pulosDeclarados).toBe(1);
+    expect([r.realizado, r.planejado, r.percentual]).toEqual([semCampo.realizado, semCampo.planejado, semCampo.percentual]);
+    expect(semCampo.pulosDeclarados).toBe(0);
+  });
+
   it('sempre 4 semanas, corrente marcada, semanas ausentes como "sem plano"; N de M e percentual', () => {
     const r = buildAdherenceReading([
       { semanaInicio: '2026-08-10', totalPlanejado: 4, totalRealizado: 3, percentual: 75 },
@@ -93,6 +119,25 @@ describe('buildAdherenceReading', () => {
 
   it('lista vazia → null (sem dados, não 0 de 0)', () => {
     expect(buildAdherenceReading([], HOJE)).toBeNull();
+  });
+
+  it('contagem fracionária (execução parcial) entra sem arredondar (D13)', () => {
+    const r = buildAdherenceReading([
+      { semanaInicio: '2026-08-24', totalPlanejado: 2, totalRealizado: 1.5, percentual: 75 },
+    ], HOJE)!;
+    expect(r.realizado).toBe(1.5);
+    expect(r.semanas[3].realizado).toBe(1.5);
+  });
+
+  it('quatro semanas de 0,25 em 4 planejados somam 1 e dão 6%, não 1,2 e 8% (A7d)', () => {
+    const r = buildAdherenceReading(
+      ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24'].map((semanaInicio) => (
+        { semanaInicio, totalPlanejado: 4, totalRealizado: 0.25, percentual: 6 }
+      )),
+      HOJE,
+    )!;
+    expect(r.realizado).toBe(1);
+    expect(r.percentual).toBe(6);
   });
 });
 

@@ -256,6 +256,21 @@ test.describe('Coach — lista principal do inbox', () => {
     await expect(page.getByTestId('inbox-cta-primario')).toHaveText(/contatar atleta/i)
   })
 
+  /** fix-weekly-close-jump-reason (3.10, A8): pulo por dor tem rótulo próprio, sem "undefined". */
+  test('pulo por dor mostra o rótulo próprio e o CTA é contatar o atleta', async ({ page }) => {
+    await mockarDashboard(page, {
+      attentionQueue: [{ ...ANA_EM_ALERTA, primaryReason: 'PULO_DOR' }],
+    })
+    await page.goto(INBOX_URL)
+
+    const linha = page.getByRole('button', { name: /ana fora da pagina/i })
+    await expect(linha).toContainText(/pulo por dor · sinal há \d+ dias?/i)
+    await expect(page.getByText(/undefined/)).toHaveCount(0)
+
+    await linha.click()
+    await expect(page.getByTestId('inbox-cta-primario')).toHaveText(/contatar atleta/i)
+  })
+
   test('o CTA fica visível sem rolar a página', async ({ page }) => {
     await mockarDashboard(page)
     await page.goto(INBOX_URL)

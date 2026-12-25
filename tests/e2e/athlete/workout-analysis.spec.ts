@@ -48,7 +48,7 @@ async function mockarBase(page: Page) {
   await page.route('**/api/v1/users/me**', (route) => route.fulfill(json(ME)))
 }
 
-async function mockarPlanoComConcluido(page: Page) {
+async function mockarPlanoComConcluido(page: Page, rpe: number | undefined = 7) {
   const s = semanaCorrente()
   // O concluído fica em qualquer dia ≠ hoje para a linha não ganhar o CTA de registrar.
   const idxConcluido = s.hojeIdx === 0 ? 1 : 0
@@ -59,7 +59,7 @@ async function mockarPlanoComConcluido(page: Page) {
       {
         tipoTreino: 'CONTINUO', distanciaKm: 11, dataTreino: s.dia(idxConcluido), descricao: 'Dois blocos de tempo',
         duracaoMin: '01:01:00', statusTreino: 'REALIZADO', diaSemana: 'X',
-        treinoRealizadoId: 'tr1', percepcaoEsforcoRealizado: 7, analiseAtletaDisponivel: true,
+        treinoRealizadoId: 'tr1', percepcaoEsforcoRealizado: rpe, analiseAtletaDisponivel: true,
         etapas: [
           { ordem: 1, tipoEtapa: 'AQUECIMENTO', duracaoMin: 15, descricaoEtapa: 'Trote' },
           { ordem: 2, tipoEtapa: 'ESFORCO', duracaoMin: 15 },
@@ -196,6 +196,71 @@ test.describe('Atleta — análise do treino no Plano', () => {
     await expect(dialog.getByText('Concluído')).toBeVisible()
     await expect(dialog.getByTestId('workout-analysis-card')).toHaveCount(0)
     await expect(dialog.getByText('Dois blocos de tempo')).toBeVisible()
+  })
+})
+
+// fix-analysis-block-reason, 3.9: os estados públicos (Q3) e o "Como foi?" aberto do drawer (A11, 3.6).
+test.describe('Atleta — estado da análise sem análise pronta', () => {
+  test.beforeEach(async ({ page }) => {
+    await autenticarComPkce(page, { roles: ['ATLETA'] })
+    await mockarBase(page)
+    await mockarPlanoComConcluido(page, undefined)
+  })
+
+  const abrirDrawer = (page: Page) =>
+    page.locator('[data-testid="week-agenda-row"]', { hasText: 'Análise pronta' }).getByRole('button').click()
+
+  test('sem RPE: "aguardando relato" → "Como foi?" → reconsulta com o mesmo id → "em análise" → card pronto', async ({ page }) => {
+    const respostas = [
+      { estado: 'AGUARDANDO_RELATO', executado: { duracaoMin: 58, distanciaKm: 11.2 } },
+      { status: 'PENDING', executado: { duracaoMin: 58, distanciaKm: 11.2, rpe: 7 } },
+      ANALISE_COMPLETA,
+    ]
+    const consultas: string[] = []
+    await page.route('**/api/v1/atletas/me/realizados/*/analise**', (route) => {
+      consultas.push(new URL(route.request().url()).pathname)
+      route.fulfill(json(respostas[Math.min(consultas.length - 1, respostas.length - 1)]))
+    })
+    const feedbacks: unknown[] = []
+    await page.route('**/api/v1/atletas/me/realizados/tr1/feedback', (route) => {
+      feedbacks.push(route.request().postDataJSON())
+      route.fulfill(json({ id: 'tr1', percepcaoEsforco: 7 }))
+    })
+    await page.goto(PLAN_URL)
+
+    await abrirDrawer(page)
+    const dialog = page.getByRole('dialog')
+    const card = dialog.getByTestId('workout-analysis-card')
+    await expect(card).toContainText('Aguardando seu relato')
+    await expect(card).not.toContainText(/bloquead|falha|avisado/i)
+
+    await expect(dialog.getByText('Como foi?')).toBeVisible()
+    await dialog.getByRole('radio', { name: '7' }).click()
+    await dialog.getByRole('button', { name: 'Enviar' }).click()
+
+    await expect(card).toContainText('Analisando o seu treino…')
+    await expect(dialog.getByText('Como foi?')).toHaveCount(0)
+    expect(feedbacks).toEqual([expect.objectContaining({ percepcaoEsforco: 7 })])
+    expect(consultas).toEqual(['/api/v1/atletas/me/realizados/tr1/analise', '/api/v1/atletas/me/realizados/tr1/analise'])
+
+    // Reabrir o drawer relê a análise: já pronta.
+    await dialog.getByRole('button', { name: 'Fechar' }).click()
+    await expect(dialog).toHaveCount(0)
+    await abrirDrawer(page)
+    await expect(page.getByRole('dialog').getByTestId('workout-analysis-card')).toContainText('Você segurou o ritmo nos dois blocos de tempo.')
+  })
+
+  test('sem análise: card "sem análise", sem "Como foi?" e sem motivo interno', async ({ page }) => {
+    await page.route('**/api/v1/atletas/me/realizados/tr1/analise**', (route) =>
+      route.fulfill(json({ estado: 'SEM_ANALISE', executado: { duracaoMin: 58, distanciaKm: 11.2 } })))
+    await page.goto(PLAN_URL)
+
+    await abrirDrawer(page)
+    const dialog = page.getByRole('dialog')
+    const card = dialog.getByTestId('workout-analysis-card')
+    await expect(card).toContainText('Sem análise para este treino.')
+    await expect(card).not.toContainText(/bloquead|falha|avisado|PRESCRICAO_CLASSIFICADOR/i)
+    await expect(dialog.getByText('Como foi?')).toHaveCount(0)
   })
 })
 

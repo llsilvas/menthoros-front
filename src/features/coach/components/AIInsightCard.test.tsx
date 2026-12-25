@@ -37,6 +37,13 @@ describe('AIInsightCard', () => {
     expect(screen.getByText(/ação sugerida/i)).toBeInTheDocument();
   });
 
+  it('3.8: PULO_DOR com rótulo próprio na ocorrência', () => {
+    render(<AIInsightCard item={item({ primaryReason: 'PULO_DOR' })} recencyDays={1} />);
+
+    expect(screen.getByText(/pulo por dor · 1d/i)).toBeInTheDocument();
+    expect(screen.queryByText(/undefined/)).toBeNull();
+  });
+
   it('mostra motivo e recência na ocorrência', () => {
     render(<AIInsightCard item={item()} recencyDays={14} />);
 

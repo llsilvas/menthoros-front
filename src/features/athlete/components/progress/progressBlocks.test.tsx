@@ -51,18 +51,33 @@ describe('StrongerBlock', () => {
 
 describe('ZonesBlock', () => {
   it('cinco barras somando 100 e a dominante em palavras, sem alvo', () => {
-    renderComRouter(<ZonesBlock reading={{ percentuais: { z1: 12, z2: 62, z3: 10, z4: 13, z5: 3 }, dominante: 'z2', totalSegundos: 1000 }} periodLabel="90 dias" />);
+    renderComRouter(<ZonesBlock reading={{ percentuais: { z1: 12, z2: 62, z3: 10, z4: 13, z5: 3 }, dominante: 'z2', totalSegundos: 1000, estimated: false }} periodLabel="90 dias" />);
     const rows = screen.getAllByTestId('progress-zone-row');
     expect(rows).toHaveLength(5);
     expect(rows.reduce((t, r) => t + Number(r.dataset.pct), 0)).toBe(100);
     expect(screen.getByText(/Z2 — 62%/)).toBeInTheDocument();
     expect(screen.queryByText(/alvo/i)).toBeNull();
   });
+
+  const leitura = { percentuais: { z1: 12, z2: 62, z3: 10, z4: 13, z5: 3 }, dominante: 'z2' as const, totalSegundos: 1000 };
+
+  it('zona estimada: um aviso, na voz do treinador (A1, A4, N3)', () => {
+    renderComRouter(<ZonesBlock reading={{ ...leitura, estimated: true }} periodLabel="90 dias" />);
+    const avisos = screen.getAllByTestId('progress-zones-estimated');
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toHaveTextContent('Seu treinador ainda não registrou seu limiar');
+    expect(screen.getAllByTestId('progress-zone-row')).toHaveLength(5);
+  });
+
+  it('zona medida: nenhum aviso (A1)', () => {
+    renderComRouter(<ZonesBlock reading={{ ...leitura, estimated: false }} periodLabel="90 dias" />);
+    expect(screen.queryByTestId('progress-zones-estimated')).toBeNull();
+  });
 });
 
 describe('AdherenceBlock', () => {
   it('N de M, percentual, quatro barras com corrente e "sem plano"', () => {
-    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, semanas: [
+    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, pulosDeclarados: 0, semanas: [
       { semanaInicio: '2026-08-03', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-10', planejado: 4, realizado: 3, semPlano: false, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-17', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
@@ -80,7 +95,7 @@ describe('AdherenceBlock', () => {
   });
 
   it('semana corrente sem nada vencido: "nada vencido ainda", nunca "sem plano" (CA7)', () => {
-    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, semanas: [
+    renderComRouter(<AdherenceBlock reading={{ realizado: 5, planejado: 7, percentual: 71, pulosDeclarados: 0, semanas: [
       { semanaInicio: '2026-08-03', planejado: 4, realizado: 3, semPlano: false, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-10', planejado: 0, realizado: 0, semPlano: true, nadaVencido: false, corrente: false },
       { semanaInicio: '2026-08-17', planejado: 3, realizado: 2, semPlano: false, nadaVencido: false, corrente: false },

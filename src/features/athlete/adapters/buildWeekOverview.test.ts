@@ -11,7 +11,7 @@ const plano: PlanoSemanal = {
   volumePlanejadoKm: 42, volumeRealizadoKm: 14.5, volumeAlvoKm: 42, status: 'ATIVO',
   treinosPlanejados: [
     { tipoTreino: 'FACIL', distanciaKm: 8, diaSemana: 'SEGUNDA', dataTreino: '2026-08-24', statusTreino: 'REALIZADO' },
-    { tipoTreino: 'INTERVALADO', distanciaKm: 7, diaSemana: 'TERCA', dataTreino: '2026-08-25', statusTreino: 'PERDIDO' },
+    { tipoTreino: 'INTERVALADO', distanciaKm: 7, diaSemana: 'TERCA', dataTreino: '2026-08-25', statusTreino: 'PERDIDO', puladoEm: '2026-08-25T07:00:00', motivoPulo: 'DOR' },
     { tipoTreino: 'FACIL', distanciaKm: 8, diaSemana: 'QUARTA', dataTreino: '2026-08-26', statusTreino: 'PENDENTE' },
     { tipoTreino: 'LONGO', distanciaKm: 15, diaSemana: 'SABADO', dataTreino: '2026-08-29', statusTreino: { value: 'PENDENTE', label: 'Pendente' } },
   ],
@@ -46,6 +46,17 @@ describe('buildWeekOverview', () => {
     expect(vm.dias[2].status).toBe('hoje');
     expect(vm.volumeRealizadoKm).toBe(7.8);
     expect(vm.volumePlanejadoKm).toBeNull();
+  });
+
+  it('3.4/A7: rótulo "pulado · dor" no declarado e "sem registro" no PERDIDO sem declaração', () => {
+    const semRegistro = { ...plano, treinosPlanejados: [
+      ...plano.treinosPlanejados!,
+      { tipoTreino: 'FACIL', distanciaKm: 5, diaSemana: 'SEGUNDA', dataTreino: '2026-08-24', statusTreino: 'PERDIDO' },
+    ].filter((_, i) => i !== 0) };
+    const vm = buildWeekOverview({ plano: semRegistro, treinos, streak: 0, proximaProva: null, hoje: HOJE });
+    expect(vm.dias[0]).toMatchObject({ status: 'sem_registro', rotulo: 'sem registro' });
+    expect(vm.dias[1]).toMatchObject({ status: 'pulado', rotulo: 'pulado · dor' });
+    expect(vm.dias[5].rotulo).toBeNull();
   });
 
   it('não inventa cor para tipo desconhecido — usa o neutro do tema', () => {

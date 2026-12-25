@@ -19,6 +19,11 @@ export function ZonesBlock({ reading, periodLabel }: ZonesBlockProps) {
       <Typography variant="body1" sx={{ color: surface[300] }}>
         A maior parte do tempo em <Box component="strong" sx={{ fontWeight: 600, color: surface[50] }}>{dom} — {reading.percentuais[reading.dominante]}%</Box>. Se isso é o combinado, quem sabe é o coach.
       </Typography>
+      {reading.estimated && (
+        <Typography variant="caption" sx={{ color: surface[400] }} data-testid="progress-zones-estimated">
+          Seu treinador ainda não registrou seu limiar: estas zonas são uma estimativa.
+        </Typography>
+      )}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="progress-zones-bars">
         {ORDEM.map((z) => {
           const key = z.toUpperCase() as keyof typeof zones;

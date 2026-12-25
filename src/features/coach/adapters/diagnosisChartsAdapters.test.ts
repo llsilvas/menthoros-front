@@ -8,6 +8,7 @@ import {
   buildWeeklyDiagnosis,
   classifyGaps,
   calculateLoadDelta7d,
+  describeWeek,
   detectDataGaps,
   formatGapCaption,
   isFieldAvailable,
@@ -334,5 +335,35 @@ describe('textos da lacuna SEM_TSS', () => {
     const hoje = d('2026-09-28');
     const pmc = serie('2026-06-01', '2026-09-28', (iso) => (dentro(iso, '2026-07-16', '2026-09-13') ? 0 : 50));
     expect(assessAcwrConfidence(pmc, [semTss], hoje).reason).toBe('Base crônica incompleta: 60 dias sem carga (TSS) registrada');
+  });
+});
+
+describe('contagem fracionária (execução parcial, D13)', () => {
+  const hoje = d('2026-09-28');
+  const disponivel = { adherenceAvailable: true, pmcAvailable: true };
+  const semanaCom = (totalRealizado: number) =>
+    buildWeeklyDiagnosis([], [{ semanaInicio: '2026-09-21', totalPlanejado: 4, totalRealizado, percentual: 38 }], [], hoje)
+      .find((s) => s.weekStart === '2026-09-21')!;
+
+  it('tooltip da semana: "1,5 de 4"; inteiro sem casa: "2 de 4"', () => {
+    expect(describeWeek(semanaCom(1.5), disponivel).adherence).toBe('Adesão 38% (1,5 de 4)');
+    expect(describeWeek(semanaCom(2), disponivel).adherence).toBe('Adesão 38% (2 de 4)');
+  });
+
+  it('tooltip da semana sem contagem de realizados: omite o "X de N" em vez de mostrar "0 de 4"', () => {
+    expect(describeWeek({ ...semanaCom(2), completed: null }, disponivel).adherence).toBe('Adesão 38%');
+  });
+
+  it('tile de aderência: "1,5 de 4 treinos planejados"; inteiro: "2 de 4"', () => {
+    const janela = buildAdherenceWindowFromAderencia4Semanas({ realizado: 1.5, planejado: 4, percentual: 38 });
+    expect(buildAdherenceTile(janela, true, null).delta).toBe('1,5 de 4 treinos planejados');
+    expect(buildAdherenceTile({ percent: 50, completed: 2, planned: 4, weeks: 4 }, true, null).delta).toBe('2 de 4 treinos planejados');
+  });
+
+  it('semana só com um parcial de 0,5 conta como semana com treino', () => {
+    const pmc = serie('2026-06-01', '2026-09-28', (iso) => (dentro(iso, '2026-09-14', '2026-09-28') ? 0 : 10));
+    const aderencia = [{ semanaInicio: '2026-09-21', totalPlanejado: 4, totalRealizado: 0.5, percentual: 13 }];
+    const semana = buildWeeklyDiagnosis(pmc, aderencia, detectDataGaps(pmc, hoje), hoje).find((s) => s.weekStart === '2026-09-21');
+    expect(semana).toMatchObject({ noData: false, completed: 0.5 });
   });
 });

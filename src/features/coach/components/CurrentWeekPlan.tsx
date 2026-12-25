@@ -37,6 +37,8 @@ interface CurrentWeekPlanProps {
     onRevisarPlano: () => void;
     /** Recarrega o plano depois de editar um treino ou reenviar ao relógio. */
     onTreinoEditado?: () => void;
+    /** Abre o cadastro de provas; ausente onde a tela não o monta. */
+    onEditarProva?: () => void;
     /** Canal ativo do atleta (de `conexaoCanal`); `null` = sem relógio conectado. Usado no aviso de plano aprovado. */
     canal?: WatchChannel | null;
 }
@@ -68,6 +70,7 @@ function TreinoCard({
     isAguardando,
     travado,
     onEditar,
+    onEditarProva,
 }: {
     treino: TreinoPlanejadoResumoDto;
     zones: AthleteTrainingZonesDto | null;
@@ -77,6 +80,7 @@ function TreinoCard({
     /** Plano aprovado e treino não editável: cadeado com rótulo no lugar do lápis. */
     travado?: boolean;
     onEditar?: () => void;
+    onEditarProva?: () => void;
 }) {
     const mostraSync = !isAguardando
         && (treino.statusSincronizacao !== undefined || canalConectado(treino) !== undefined);
@@ -96,7 +100,11 @@ function TreinoCard({
             tssPlanejado={treino.tssPlanejado}
             estado={estadoDeExecucao(treino.statusExecucao)}
             editadoAposAprovacao={Boolean(treino.editedAfterApprovalAt)}
-            actions={treino.id && onEditar ? (
+            actions={onEditarProva && treino.editRejection === 'PROVA_VINCULADA' ? (
+                <Button size="small" onClick={onEditarProva} sx={{ textTransform: 'none', fontSize: '0.72rem', minHeight: 44 }}>
+                    Editar prova
+                </Button>
+            ) : treino.id && onEditar ? (
                 <IconButton
                     size="small"
                     onClick={onEditar}
@@ -144,6 +152,7 @@ function TreinosGrid({
     isAguardando,
     podeEditar,
     onEditar,
+    onEditarProva,
 }: {
     treinos: TreinoPlanejadoResumoDto[];
     zones: AthleteTrainingZonesDto | null;
@@ -152,6 +161,7 @@ function TreinosGrid({
     /** `undefined` = ninguém edita (plano em outro status); senão decide por treino. */
     podeEditar?: (t: TreinoPlanejadoResumoDto) => boolean;
     onEditar?: (t: TreinoPlanejadoResumoDto) => void;
+    onEditarProva?: () => void;
 }) {
     if (treinos.length === 0) {
         return (
@@ -173,8 +183,9 @@ function TreinosGrid({
                         data={indiceDoDia(t.diaSemana) >= 0 ? datasDaSemana[indiceDoDia(t.diaSemana)] : undefined}
                         isAguardando={isAguardando}
                         // cadeado só onde o backend disse "não"; perfil antigo (sem `editable`) fica sem os dois
-                        travado={!isAguardando && t.editable === false}
+                        travado={t.editable === false && (!isAguardando || t.editRejection === 'PROVA_VINCULADA')}
                         onEditar={onEditar && podeEditar?.(t) ? () => onEditar(t) : undefined}
+                        onEditarProva={onEditarProva}
                     />
                 </Grid>
             ))}
@@ -233,7 +244,7 @@ function ReenvioRelogio({
     );
 }
 
-export function CurrentWeekPlan({ plano, atletaId, atletaNome, onGerarPlano, onRevisarPlano, onTreinoEditado, canal = null }: CurrentWeekPlanProps) {
+export function CurrentWeekPlan({ plano, atletaId, atletaNome, onGerarPlano, onRevisarPlano, onTreinoEditado, onEditarProva, canal = null }: CurrentWeekPlanProps) {
     const { zones } = useAthleteTrainingZones(atletaId);
     const [editingTreino, setEditingTreino] = useState<TreinoPlanejadoDto | null>(null);
     const { isSaving, editarTreino } = useTreinoPlanejado();
@@ -293,7 +304,7 @@ export function CurrentWeekPlan({ plano, atletaId, atletaNome, onGerarPlano, onR
     const isAguardando = resolveReviewStatus(plano.reviewStatus) === 'AGUARDANDO_REVISAO';
     // `editable` vem do backend (fuso do atleta, relógio); ausente = backend antigo, que só aceita revisão.
     const podeEditar = isAguardando
-        ? () => true
+        ? (t: TreinoPlanejadoResumoDto) => t.editable !== false
         : isAprovado ? (t: TreinoPlanejadoResumoDto) => t.editable === true : undefined;
     const temErroDeEnvio = !isAguardando && plano.treinos.some((t) => isErroSync(t.statusSincronizacao));
     const resentDestePlano = ultimoReenvio?.planoId === plano.planoId ? ultimoReenvio.resent : null;
@@ -354,6 +365,7 @@ export function CurrentWeekPlan({ plano, atletaId, atletaNome, onGerarPlano, onR
             )}
 
             <TreinosGrid
+                onEditarProva={isAguardando || isAprovado ? onEditarProva : undefined}
                 treinos={plano.treinos}
                 semanaInicio={plano.semanaInicio}
                 zones={zones}

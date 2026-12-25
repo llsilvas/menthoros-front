@@ -4,7 +4,7 @@ import { effortColor } from '../../../shared/theme/workoutColors';
 import { formatKm } from '../../../utils/formatKm';
 import { rotuloGarmin } from '../../../utils/rotuloGarmin';
 
-export type WorkoutAnalysisViewStatus = 'pending' | 'done';
+export type WorkoutAnalysisViewStatus = 'pending' | 'done' | 'aguardando_relato' | 'sem_analise';
 
 export interface WorkoutVerdictView {
     label: string;
@@ -92,7 +92,7 @@ export function buildWorkoutAnalysisView(dto: AthleteWorkoutAnalysis): WorkoutAn
     }
 
     return {
-        status: dto.status === 'COMPLETED' ? 'done' : 'pending',
+        status: statusDe(dto),
         reconhecimento: dto.reconhecimento,
         comoFoi: dto.comoFoi,
         esforco: dto.esforco,
@@ -106,6 +106,13 @@ export function buildWorkoutAnalysisView(dto: AthleteWorkoutAnalysis): WorkoutAn
         prescricaoEmRevisao: emRevisao,
         attribution: fonteDe(executado.fonteDados) === 'GARMIN' ? rotuloGarmin(executado.deviceName) : undefined,
     };
+}
+
+/** `estado` vence `status` (D2.1): sem ele, um estado cairia em "Analisando…" para sempre. */
+function statusDe(dto: AthleteWorkoutAnalysis): WorkoutAnalysisViewStatus {
+    if (dto.estado === 'AGUARDANDO_RELATO') return 'aguardando_relato';
+    if (dto.estado === 'SEM_ANALISE') return 'sem_analise';
+    return dto.status === 'COMPLETED' ? 'done' : 'pending';
 }
 
 function fonteDe(fonte: AthleteWorkoutAnalysis['executado']['fonteDados']): string | undefined {

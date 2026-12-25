@@ -132,4 +132,41 @@ describe('useAthleteWorkoutAnalysis', () => {
         expect(result.current.status).toBe('error');
         expect(result.current.error?.message).toBe('boom');
     });
+
+    // fix-analysis-block-reason, 3.1 e 3.6
+    it.each([
+        ['AGUARDANDO_RELATO', 'aguardando_relato'],
+        ['SEM_ANALISE', 'sem_analise'],
+    ] as const)('estado %s vira %s, sem polling', async (estado, esperado) => {
+        getByRealizado.mockResolvedValue({ estado, executado: {} });
+
+        const { result } = renderHook(() => useAthleteWorkoutAnalysis('t1'));
+
+        await flush();
+        expect(result.current.status).toBe(esperado);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(15_000 * 12);
+        });
+        expect(getByRealizado).toHaveBeenCalledTimes(1);
+    });
+
+    it('recarregar consulta de novo com o mesmo id (depois do "Como foi?")', async () => {
+        getByRealizado
+            .mockResolvedValueOnce({ estado: 'AGUARDANDO_RELATO', executado: {} })
+            .mockResolvedValue(pendente);
+
+        const { result } = renderHook(() => useAthleteWorkoutAnalysis('t1'));
+        await flush();
+        expect(result.current.status).toBe('aguardando_relato');
+
+        act(() => result.current.recarregar());
+        // Enquanto a nova leitura voa, a antiga ("aguardando relato") não pode seguir na tela.
+        expect(result.current.status).toBe('loading');
+        expect(result.current.analysis).toBeNull();
+        await flush();
+
+        expect(getByRealizado).toHaveBeenCalledTimes(2);
+        expect(getByRealizado).toHaveBeenLastCalledWith('t1');
+        expect(result.current.status).toBe('pending');
+    });
 });

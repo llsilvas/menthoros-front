@@ -63,6 +63,16 @@ describe('AthleteProgressPage', () => {
     expect(screen.queryByText(/Não foi possível carregar seus melhores esforços/)).toBeNull();
   });
 
+  it('aderência com execução parcial (contagem decimal da API) aparece com vírgula (D13)', () => {
+    vi.mocked(useAthleteAderencia).mockReturnValue({
+      aderencia: [{ semanaInicio: '2026-08-24', totalPlanejado: 4, totalRealizado: JSON.parse('1.500') as number, percentual: 38 }],
+      loading: false, error: null, fetchAderencia: noop,
+    });
+    renderPage();
+    expect(screen.getByTestId('progress-adherence-count')).toHaveTextContent('1,5 de 4');
+    expect(screen.getByText(/1,5\/4/)).toBeInTheDocument();
+  });
+
   it('cinco blocos no fluxo, sem abas, sem jargão fora do gráfico, com "Falar com o coach" em cada um', () => {
     renderPage();
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
@@ -118,6 +128,20 @@ describe('AthleteProgressPage', () => {
     expect(screen.getByText(/ainda sem recordes/i)).toBeInTheDocument();
     // vazio também tem saída para o coach (D1)
     expect(screen.getAllByRole('link', { name: /falar com o coach/i })).toHaveLength(5);
+  });
+
+  it('zona estimada sem tempo em zona: estado vazio preservado, sem aviso (A3, N2)', () => {
+    vi.mocked(useAthleteZones).mockReturnValue({ zones: { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, duracaoTotalSegundos: 0, zonesEstimated: true }, loading: false, error: null, fetchZones: noop });
+    renderPage();
+    expect(screen.getByTestId('progress-zones')).toBeInTheDocument();
+    expect(screen.queryByTestId('progress-zones-bars')).toBeNull();
+    expect(screen.queryByTestId('progress-zones-estimated')).toBeNull();
+  });
+
+  it('zona estimada com tempo em zona: aviso no bloco de zonas (A1, A2)', () => {
+    vi.mocked(useAthleteZones).mockReturnValue({ zones: { z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100, zonesEstimated: true }, loading: false, error: null, fetchZones: noop });
+    renderPage();
+    expect(screen.getByTestId('progress-zones')).toContainElement(screen.getByTestId('progress-zones-estimated'));
   });
 
   it('PMC curto: "Ainda cedo para comparar" sem inventar delta', () => {

@@ -25,9 +25,19 @@ describe('selectTodayState', () => {
     expect(selectTodayState(home)).toBe('FEITO');
   });
 
-  it('PULADO: planejado de hoje PERDIDO', () => {
-    const home: AthleteHome = { hoje: HOJE, proximoTreino: { data: HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR' } };
+  it('PULADO: planejado de hoje PERDIDO com puladoEm', () => {
+    const home: AthleteHome = { hoje: HOJE, proximoTreino: { data: HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: '2026-08-27T07:00:00' } };
     expect(selectTodayState(home)).toBe('PULADO');
+  });
+
+  it('3.2: PULADO com puladoEm e sem motivo (o marcador é o carimbo)', () => {
+    const home: AthleteHome = { hoje: HOJE, proximoTreino: { data: HOJE, statusTreino: 'PERDIDO', puladoEm: '2026-08-27T07:00:00' } };
+    expect(selectTodayState(home)).toBe('PULADO');
+  });
+
+  it('3.2/3.11: SEM_REGISTRO para PERDIDO de hoje sem puladoEm (encerramento de domingo)', () => {
+    const home: AthleteHome = { hoje: HOJE, proximoTreino: { data: HOJE, statusTreino: 'PERDIDO' } };
+    expect(selectTodayState(home)).toBe('SEM_REGISTRO');
   });
 
   it('DESCANSO: sem treino planejado hoje e sem realizado', () => {

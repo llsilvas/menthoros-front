@@ -15,6 +15,8 @@ export interface AthleteZones {
   z4: number;
   z5: number;
   duracaoTotalSegundos: number;
+  /** Zonas de FC sobre limiar estimado (limiar não registrado, fora do modo MANUAL). Ausente em resposta antiga. */
+  zonesEstimated?: boolean;
 }
 
 /** Recorde pessoal (PR) do atleta por distância de referência. */
@@ -29,8 +31,11 @@ export interface AthleteRecord {
 export interface AthleteAderencia {
   semanaInicio: string; // ISO date (segunda-feira)
   totalPlanejado: number;
+  /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
   totalRealizado: number;
   percentual: number;
+  /** Pulos declarados pelo atleta na semana; contexto, fora do percentual. Ausente em API antiga. */
+  declaredSkips?: number;
 }
 
 /** Janela de tempo pro cálculo de melhores esforços — mesma sintaxe de curva do intervals.icu. */

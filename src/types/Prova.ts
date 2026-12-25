@@ -4,7 +4,7 @@ import { surface, semantic, categorical } from '../theme/tokens';
 export type TipoProva = 'CORRIDA_RUA' | 'TRAIL' | 'MEIA' | 'MARATONA';
 export type DistanciaProva = 'KM_5' | 'KM_10' | 'KM_21' | 'KM_42' | 'CUSTOMIZADA';
 /** Por que uma prova está pendente de ciência do coach (atleta-cadastra-prova). */
-export type MotivoRevisaoProva = 'NOVA' | 'DATA_ALTERADA' | 'ALVO_TROCADA' | 'CANCELADA';
+export type MotivoRevisaoProva = 'NOVA' | 'DATA_ALTERADA' | 'ALVO_TROCADA' | 'CANCELADA' | 'TEMPO_ALTERADO';
 export type ProvaStatus = 'PLANEJADA' | 'CONFIRMADA' | 'CONCLUIDA' | 'CANCELADA';
 
 export interface TipoProvaObj {

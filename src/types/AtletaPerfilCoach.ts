@@ -18,6 +18,7 @@ export interface PmcPontoRaw {
 export interface AderenciasSemanalDto {
     semanaInicio: string;
     totalPlanejado: number;
+    /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
     totalRealizado: number;
     percentual: number;
 }
@@ -28,6 +29,7 @@ export interface AderenciasSemanalDto {
  * não há treino devido na janela (nunca 0%, ver D6).
  */
 export interface Aderencia4SemanasDto {
+    /** Pode ser fracionária (execução parcial vale a fração): exibir com `formatCount`. */
     realizado: number;
     planejado: number;
     percentual: number;

@@ -6,6 +6,7 @@ import { ptBR } from 'date-fns/locale';
 import { TodayHeroCard } from '../components/TodayHeroCard';
 import { TodayFeedbackCard } from '../components/TodayFeedbackCard';
 import { TodayCompletedCard } from '../components/TodayCompletedCard';
+import { WorkoutAnalysisCard } from '../components/WorkoutAnalysisCard';
 import { useAthleteWorkoutAnalysis } from '../hooks/useAthleteWorkoutAnalysis';
 import { buildWorkoutAnalysisView } from '../adapters/buildWorkoutAnalysisView';
 import { TodaySkippedCard } from '../components/TodaySkippedCard';
@@ -85,10 +86,10 @@ export default function AthleteHomePage() {
   // persistir entre sessões (sessionStorage por semanaFim) é follow-up documentado na proposal.
   const [bannerDispensado, setBannerDispensado] = useState(false);
   const [calibracaoBannerDispensado, setCalibracaoBannerDispensado] = useState(false);
-  // Só busca no estado FEITO (feedback já registrado) — é o único lugar que exibe a análise
-  // (dentro do TodayCompletedCard, "Treino feito").
-  const realizadoHojeId = home?.realizadoHoje?.feedbackRegistradoEm ? home.realizadoHoje.id : null;
-  const { analysis: workoutAnalysis } = useAthleteWorkoutAnalysis(realizadoHojeId);
+  // Consulta sempre que há realizado hoje (fix-analysis-block-reason, D2.2): o avulso importado com RPE
+  // tem análise antes de qualquer "Como foi?".
+  const { analysis: workoutAnalysis, status: workoutAnalysisStatus, recarregar: recarregarAnalise } =
+    useAthleteWorkoutAnalysis(home?.realizadoHoje?.id ?? null);
   const workoutAnalysisView = useMemo(
     () => (workoutAnalysis ? buildWorkoutAnalysisView(workoutAnalysis) : null),
     [workoutAnalysis],
@@ -212,6 +213,7 @@ export default function AthleteHomePage() {
   const handleFeedbackSubmit = async (input: { percepcaoEsforco: number; sensacoes: Sensacao[]; comentario?: string }) => {
     if (!home?.realizadoHoje) return;
     await enviarFeedback(home.realizadoHoje.id, input);
+    recarregarAnalise();
     await fetchHome();
   };
 
@@ -297,6 +299,11 @@ export default function AthleteHomePage() {
         />
       )}
 
+      {/* Em "aguardando relato" o próprio "Como foi?" acima já é o estado. */}
+      {todayState === 'FEITO_SEM_FEEDBACK' && workoutAnalysisView && workoutAnalysisStatus !== 'aguardando_relato' && (
+        <WorkoutAnalysisCard view={workoutAnalysisView} />
+      )}
+
       {todayState === 'FEITO' && home?.realizadoHoje && (
         <TodayCompletedCard
           realizado={home.realizadoHoje}
@@ -307,9 +314,10 @@ export default function AthleteHomePage() {
         />
       )}
 
-      {todayState === 'PULADO' && (
+      {(todayState === 'PULADO' || todayState === 'SEM_REGISTRO') && (
         <TodaySkippedCard
           motivoPulo={home?.proximoTreino?.motivoPulo}
+          semRegistro={todayState === 'SEM_REGISTRO'}
           onRegister={() => navigate(ROUTES.ATHLETE_TRAINING_LOG)}
         />
       )}

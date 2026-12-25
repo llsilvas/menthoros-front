@@ -6,7 +6,8 @@ import { autenticarComPkce } from '../../fixtures/pkceAuth'
  * `athlete-training-loop`.
  *
  * O que só aqui se prova: perfil + três etapas + "Concluí o treino" cabem sem scroll em
- * 390×844 (CA2); o botão abre o registro pré-preenchido com o tipo do treino (CA3); "Não vou
+ * 390×844 (CA2); o botão conclui no backend e oferece o relato na mesma tela, e "Fiz só uma
+ * parte" declara o parcial (fix-athlete-partial-execution, A1, A3, A9); "Não vou
  * conseguir hoje" marca o dia PERDIDO e isso aparece no Plano (CA4); o hero da Home mostra
  * "Como foi?" para um realizado sem feedback, o envio grava e o hero passa a mostrar o resumo
  * (CA5); o coach vê o feedback no drilldown (CA6).
@@ -48,6 +49,9 @@ async function mockarBase(page: Page) {
   await page.route('**/api/v1/users/me**', (route) => route.fulfill(json(ME)))
   // `[]` do coringa viraria uma temporada inválida no card; sem temporada = 204.
   await page.route('**/api/v1/atletas/me/season-plan', (route) => route.fulfill({ status: 204, body: '' }))
+  // A Home consulta a análise do realizado de hoje mesmo sem feedback (fix-analysis-block-reason, D2.2);
+  // o `[]` do coringa não é resposta possível do endpoint (204 ou objeto).
+  await page.route('**/api/v1/atletas/me/realizados/*/analise', (route) => route.fulfill({ status: 204, body: '' }))
 }
 
 test.use({ viewport: { width: 390, height: 844 } })
@@ -58,7 +62,7 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
     await mockarBase(page)
   })
 
-  test('perfil, três etapas e "Concluí o treino" cabem sem scroll; concluir abre o registro pré-preenchido', async ({ page }) => {
+  test('perfil, três etapas e "Concluí o treino" cabem sem scroll; concluir grava e oferece o relato', async ({ page }) => {
     await page.route('**/api/v1/atletas/me/treinos/hoje', (route) => route.fulfill(json(TREINO_HOJE)))
     await page.goto(URL)
 
@@ -74,12 +78,53 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
     expect(box).not.toBeNull()
     expect(box!.y + box!.height).toBeLessThanOrEqual(844)
 
+    let corpoRelato: unknown = null
+    await page.route('**/api/v1/atletas/me/treinos/hoje/concluir', (route) =>
+      route.fulfill(json({ ...TREINO_HOJE, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' })))
+    await page.route('**/api/v1/atletas/me/realizados/r1/feedback', (route) => {
+      corpoRelato = route.request().postDataJSON()
+      return route.fulfill(json({ id: 'r1', percepcaoEsforco: 7 }))
+    })
+
     await concluir.click()
-    await expect(page).toHaveURL(/#\/athlete\/training\/log/)
-    const chipIntervalado = page.getByText('Intervalado', { exact: true }).locator('xpath=ancestor::*[@role="radio"]')
-    await expect(chipIntervalado).toHaveAttribute('aria-checked', 'true')
-    // Duração é o primeiro campo numérico do formulário (Distância vem depois).
-    await expect(page.locator('input[type="number"]').first()).toHaveValue('50')
+    // Conclui no backend e fica na tela: nada de registro manual (A1).
+    await expect(page).toHaveURL(/#\/athlete\/workout\/today/)
+    await expect(page.getByText(/como foi\?/i)).toBeVisible()
+
+    await page.getByRole('radiogroup', { name: /percepção de esforço/i }).getByRole('radio', { name: '7' }).click()
+    await page.getByRole('radiogroup', { name: /^dor$/i }).getByRole('radio', { name: '2' }).click()
+    await page.getByRole('button', { name: /^enviar$/i }).click()
+
+    await expect(page.getByText(/treino concluído/i)).toBeVisible()
+    expect(corpoRelato).toEqual({ percepcaoEsforco: 7, nivelDor: 2 })
+  })
+
+  test('"Fiz só uma parte": um toque na contagem de etapas grava o parcial e a tela mostra o estado (A3)', async ({ page }) => {
+    let corpoParcial: unknown = null
+    await page.route('**/api/v1/atletas/me/treinos/hoje/parcial', (route) => {
+      corpoParcial = route.request().postDataJSON()
+      return route.fulfill(json({ ...TREINO_HOJE, statusTreino: 'PARCIAL', fracaoExecucao: 0.667 }))
+    })
+    await page.route('**/api/v1/atletas/me/treinos/hoje', (route) => route.fulfill(json(TREINO_HOJE)))
+    await page.goto(URL)
+
+    await page.getByRole('button', { name: /fiz só uma parte/i }).click()
+    await page.getByRole('button', { name: '2 de 3' }).click()
+
+    await expect(page.getByText(/feito em parte/i)).toBeVisible()
+    expect(corpoParcial).toEqual({ etapasConcluidas: 2 })
+    await expect(page.getByText(/67% do treino/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /concluí o treino/i })).toHaveCount(0)
+  })
+
+  test('conclusão recusada mostra a mensagem do backend', async ({ page }) => {
+    await page.route('**/api/v1/atletas/me/treinos/hoje/concluir', (route) =>
+      route.fulfill(json({ status: 422, error: 'Unprocessable Entity', message: 'Treino marcado como não feito' }, 422)))
+    await page.route('**/api/v1/atletas/me/treinos/hoje', (route) => route.fulfill(json(TREINO_HOJE)))
+    await page.goto(URL)
+
+    await page.getByRole('button', { name: /concluí o treino/i }).click()
+    await expect(page.getByText('Treino marcado como não feito')).toBeVisible()
   })
 
   test('"Não vou conseguir hoje" marca o dia como pulado — aparece no Plano no mesmo dia', async ({ page }) => {
@@ -87,7 +132,7 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
       route.fulfill(json({ ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00` })))
     let pulado = false
     await page.route('**/api/v1/atletas/me/treinos/hoje', (route) =>
-      route.fulfill(json(pulado ? { ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR' } : TREINO_HOJE)))
+      route.fulfill(json(pulado ? { ...TREINO_HOJE, statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00` } : TREINO_HOJE)))
     await page.goto(URL)
 
     await page.getByRole('button', { name: /não vou conseguir hoje/i }).click()
@@ -99,14 +144,14 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
     await expect(page.getByText(/hoje você pulou/i)).toBeVisible()
     await expect(page.getByText(/dor/i)).toBeVisible()
 
-    // O Plano, consultado no mesmo dia, também mostra o pulo (PERDIDO → status "pulado",
-    // mapeamento existente de `dayStatus.ts`, reaproveitado sem mudança nesta change).
+    // O Plano, consultado no mesmo dia, também mostra o pulo. Desde fix-weekly-close-jump-reason o
+    // "pulado" exige o carimbo `puladoEm`, que o backend grava em todo pulo; PERDIDO sem ele é "sem registro".
     const plano = {
       id: 'p1', atletaId: 'atleta-uuid', semanaInicio: TREINO_HOJE.hoje, semanaFim: TREINO_HOJE.hoje,
       volumePlanejadoKm: 8, volumeRealizadoKm: 0, volumeAlvoKm: 8, status: 'ATIVO', objetivoSemanal: 'Semana de base',
       treinosPlanejados: [
         { tipoTreino: 'INTERVALADO', distanciaKm: 8, dataTreino: TREINO_HOJE.hoje, descricao: '6 × 800 m',
-          duracaoMin: '00:50:00', statusTreino: 'PERDIDO', diaSemana: 'X' },
+          duracaoMin: '00:50:00', statusTreino: 'PERDIDO', motivoPulo: 'DOR', puladoEm: `${TREINO_HOJE.hoje}T19:00:00`, diaSemana: 'X' },
       ],
     }
     await page.route('**/api/v1/planos/atleta-uuid**', (route) => route.fulfill(json(plano)))

@@ -11,6 +11,9 @@ import { ManualTrainingForm } from '../components/ManualTrainingForm';
 import { RecentTrainingsList } from '../components/RecentTrainingsList';
 import { PostWorkoutFeedbackCard } from '../components/PostWorkoutFeedbackCard';
 import { useAthleteWorkoutAnalysis } from '../hooks/useAthleteWorkoutAnalysis';
+import { useAthleteFeedback } from '../hooks/useAthleteFeedback';
+import { TodayFeedbackCard } from '../components/TodayFeedbackCard';
+import type { Sensacao } from '../../../types/AthleteFeedback';
 import { buildWorkoutAnalysisView } from '../adapters/buildWorkoutAnalysisView';
 import { FileUploadZone } from '../components/FileUploadZone';
 import { FitUploadResultCard } from '../components/FitUploadResultCard';
@@ -19,7 +22,7 @@ import { ROUTES } from '../../../constants/routes';
 
 export default function ManualTrainingFormPage() {
     const navigate = useNavigate();
-    // Vindo de "Concluí o treino" (modo treino): tipo e duração planejada pré-preenchem o
+    // Vindo do modo treino ("Registrar mesmo assim" no pulo): tipo e duração planejada pré-preenchem o
     // formulário. `state` é `unknown` no tipo do router — validado campo a campo, não confiado.
     const location = useLocation();
     const state = location.state as { tipo?: unknown; duracaoMinutos?: unknown } | null;
@@ -38,7 +41,8 @@ export default function ManualTrainingFormPage() {
     // PENDING já na primeira consulta (o backend responde por elegibilidade antes mesmo de a linha
     // existir) — o card mostra "Analisando…".
     const realizadoId = treinoRegistrado?.id ?? treinoImportado?.id ?? null;
-    const { analysis, status: analysisStatus } = useAthleteWorkoutAnalysis(realizadoId);
+    const { analysis, status: analysisStatus, recarregar } = useAthleteWorkoutAnalysis(realizadoId);
+    const { enviar: enviarFeedback, enviando: feedbackEnviando, error: feedbackError } = useAthleteFeedback();
     // Enquanto a primeira consulta voa, o card já mostra "Analisando…" — sem flash da frase
     // fixa que a change substitui (QA/Codex). Erro cai no fallback da frase fixa, que é honesto.
     const analysisView = useMemo(() => {
@@ -85,6 +89,24 @@ export default function ManualTrainingFormPage() {
         }
     }, [upload, fetchRecentes]);
 
+    // "Aguardando relato" (A11): o "Como foi?" abre aqui mesmo e a análise é relida com o mesmo id.
+    const handleFeedbackSubmit = useCallback(async (input: { percepcaoEsforco: number; sensacoes: Sensacao[]; comentario?: string }) => {
+        if (!realizadoId) return;
+        await enviarFeedback(realizadoId, input);
+        recarregar();
+    }, [realizadoId, enviarFeedback, recarregar]);
+
+    const comoFoi = realizadoId && analysisStatus === 'aguardando_relato' ? (
+        <Box sx={{ mt: 2 }}>
+            <TodayFeedbackCard
+                realizado={{ id: realizadoId }}
+                onSubmit={handleFeedbackSubmit}
+                submitting={feedbackEnviando}
+                error={feedbackError ? 'Não foi possível salvar. Tente novamente.' : undefined}
+            />
+        </Box>
+    ) : null;
+
     const handleImportarOutro = useCallback(() => {
         setTreinoImportado(null);
         resetFitUpload();
@@ -130,6 +152,7 @@ export default function ManualTrainingFormPage() {
                 ) : (
                     <FileUploadZone onFileSelected={handleFitUpload} disabled={uploading} />
                 )}
+                {!treinoRegistrado && comoFoi}
                 {uploading && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
                         <CircularProgress size={20} sx={{ color: primary[500] }} />
@@ -153,6 +176,7 @@ export default function ManualTrainingFormPage() {
                         onSubmit={handleSubmit}
                     />
                 )}
+                {treinoRegistrado && comoFoi}
             </Box>
 
             <Box>

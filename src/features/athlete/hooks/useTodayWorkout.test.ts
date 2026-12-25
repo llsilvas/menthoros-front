@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTodayWorkout } from './useTodayWorkout';
 import { AthleteWorkoutTodayService } from '../../../api/services/AthleteWorkoutTodayService';
 import type { TreinoHoje } from '../../../types/AthleteWorkoutToday';
+import { ApiError } from '../../../api/core/ApiError';
+import type { ApiRequestOptions } from '../../../api/core/ApiRequestOptions';
 
 vi.mock('../../../api/services/AthleteWorkoutTodayService');
 
@@ -100,4 +102,91 @@ describe('useTodayWorkout', () => {
     expect(result.current.pularError).toBeInstanceOf(Error);
     expect(result.current.treino).toEqual(TREINO_STUB);
   });
+
+  it('concluir atualiza o treino com o resultado (REALIZADO + realizado vinculado)', async () => {
+    const concluido: TreinoHoje = { ...TREINO_STUB, statusTreino: 'REALIZADO', treinoRealizadoId: 'r1' };
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockResolvedValue(concluido);
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.concluir();
+    });
+
+    expect(result.current.treino).toEqual(concluido);
+    expect(result.current.concluirError).toBeNull();
+  });
+
+  it('concluir recusado (422) expõe a mensagem do backend e mantém o treino', async () => {
+    vi.mocked(AthleteWorkoutTodayService.getTreinoHoje).mockResolvedValue(TREINO_STUB);
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockRejectedValue(erro422('Treino marcado como não feito'));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.fetchTreino();
+    });
+    await act(async () => {
+      await result.current.concluir().catch(() => undefined);
+    });
+
+    expect(result.current.concluirError?.message).toBe('Treino marcado como não feito');
+    expect(result.current.treino).toEqual(TREINO_STUB);
+  });
+
+  it('declararParcial envia o corpo e atualiza o treino para PARCIAL', async () => {
+    const parcial: TreinoHoje = { ...TREINO_STUB, statusTreino: 'PARCIAL', fracaoExecucao: 0.5 };
+    vi.mocked(AthleteWorkoutTodayService.declararParcialHoje).mockResolvedValue(parcial);
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.declararParcial({ etapasConcluidas: 2 });
+    });
+
+    expect(AthleteWorkoutTodayService.declararParcialHoje).toHaveBeenCalledWith({ etapasConcluidas: 2 });
+    expect(result.current.treino).toEqual(parcial);
+  });
+
+  it('declararParcial recusado expõe a mensagem do backend', async () => {
+    vi.mocked(AthleteWorkoutTodayService.declararParcialHoje).mockRejectedValue(erro422('Fração fora de (0, 1)'));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.declararParcial({ duracaoFeitaMin: 60 }).catch(() => undefined);
+    });
+
+    expect(result.current.parcialError?.message).toBe('Fração fora de (0, 1)');
+  });
+
+  it('erro fora do 422 não expõe a mensagem do backend: mostra a genérica', async () => {
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockRejectedValue(erroApi(500, 'NullPointerException em TreinoService'));
+    vi.mocked(AthleteWorkoutTodayService.declararParcialHoje).mockRejectedValue(erroApi(500, 'could not execute statement'));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.concluir().catch(() => undefined);
+      await result.current.declararParcial({ etapasConcluidas: 1 }).catch(() => undefined);
+    });
+
+    expect(result.current.concluirError?.message).toBe('Não foi possível salvar. Tente novamente.');
+    expect(result.current.parcialError?.message).toBe('Não foi possível salvar. Tente novamente.');
+  });
+
+  it('422 sem mensagem em texto cai na genérica', async () => {
+    vi.mocked(AthleteWorkoutTodayService.concluirHoje).mockRejectedValue(erroApi(422, undefined));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.concluir().catch(() => undefined);
+    });
+
+    expect(result.current.concluirError?.message).toBe('Não foi possível salvar. Tente novamente.');
+  });
 });
+
+function erro422(message: string): ApiError {
+  return erroApi(422, message);
+}
+
+function erroApi(status: number, message: string | undefined): ApiError {
+  const request: ApiRequestOptions = { method: 'POST', url: '/x' };
+  return new ApiError(request, { url: '/x', ok: false, status, statusText: 'Erro', body: { status, message } }, 'Erro');
+}

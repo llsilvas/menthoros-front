@@ -36,7 +36,9 @@ async function mockarProgresso(page: Page) {
   await page.route('**/api/v1/users/me**', (r) => r.fulfill(json(ME)))
   await page.route('**/api/v1/atletas/me/metricas/historico**', (r) => r.fulfill(json(pmc)))
   await page.route('**/api/v1/atletas/me/metricas/zonas**', (r) => r.fulfill(json({ z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100 })))
-  await page.route('**/api/v1/atletas/me/aderencia**', (r) => r.fulfill(json([{ semanaInicio: segundaDaSemanaCorrente(), totalPlanejado: 4, totalRealizado: 3, percentual: 75 }])))
+  await page.route('**/api/v1/atletas/me/aderencia**', (r) =>
+    // Corpo cru: a API serializa a contagem em escala 3 (`3.500`, com parcial), não `3.5` (D13).
+    r.fulfill({ status: 200, contentType: 'application/json', body: `[{"semanaInicio":"${segundaDaSemanaCorrente()}","totalPlanejado":4,"totalRealizado":3.500,"percentual":88}]` }))
   await page.route('**/api/v1/atletas/me/recordes**', (r) => r.fulfill(json([{ distancia: '5 km', tempoSegundos: 1471, data: isoDiasAtras(10), treinoRealizadoId: 't1' }])))
   await page.route('**/api/v1/atletas/me/provas**', (r) => r.fulfill(json([])))
   await page.route('**/api/v1/atletas/me/melhores-esforcos**', (r) => r.fulfill(json({ marcas: [], integracaoConectada: true })))
@@ -63,8 +65,19 @@ test.describe('Atleta — Progresso', () => {
     await expect(page.getByText(/^(Sim|Não)$/)).toHaveCount(0)
     await expect(page.getByText(/\b(CTL|ATL|TSB)\b|\bpts\b/)).toHaveCount(0)
     await expect(page.getByText(/Z2 — 62%/)).toBeVisible()
-    await expect(page.getByTestId('progress-adherence-count')).toContainText('3 de 4')
+    await expect(page.getByTestId('progress-adherence-count')).toContainText('3,5 de 4')
     await expect(page.locator('[data-testid="progress-record-row"][data-new="true"]')).toHaveCount(1)
+    const estoura = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(estoura).toBe(false)
+  })
+
+  test('zona estimada: um aviso no bloco de zonas, sem estourar o layout móvel (fix-zone-estimated-disclosure)', async ({ page }) => {
+    await expect(page.getByTestId('progress-zones-estimated')).toHaveCount(0)
+    await page.route('**/api/v1/atletas/me/metricas/zonas**', (r) => r.fulfill(json({ z1: 12, z2: 62, z3: 10, z4: 13, z5: 3, duracaoTotalSegundos: 100, zonesEstimated: true })))
+    await page.reload()
+    const aviso = page.getByTestId('progress-zones').getByTestId('progress-zones-estimated')
+    await expect(aviso).toHaveCount(1)
+    await expect(aviso).toContainText('Seu treinador ainda não registrou seu limiar')
     const estoura = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(estoura).toBe(false)
   })

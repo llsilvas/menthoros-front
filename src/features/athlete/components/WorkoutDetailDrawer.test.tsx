@@ -1,14 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createHashRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkoutDetailDrawer } from './WorkoutDetailDrawer';
 import { useAthleteWorkoutAnalysis } from '../hooks/useAthleteWorkoutAnalysis';
 import { workoutTypeColor } from '../../../theme/activeTheme';
 import type { AgendaDay } from '../adapters/buildWeekAgenda';
+import { AthleteFeedbackService } from '../../../api/services/AthleteFeedbackService';
 import type { AthleteWorkoutAnalysis } from '../../../types/AthleteWorkoutAnalysis';
 
 vi.mock('../hooks/useAthleteWorkoutAnalysis', () => ({
     useAthleteWorkoutAnalysis: vi.fn(),
+}));
+vi.mock('../../../api/services/AthleteFeedbackService', () => ({
+    AthleteFeedbackService: { registrarFeedback: vi.fn() },
 }));
 
 const useAnalysis = vi.mocked(useAthleteWorkoutAnalysis);
@@ -65,7 +70,7 @@ describe('WorkoutDetailDrawer — análise do treino', () => {
     });
 
     it('concluído com análise pronta: chip com RPE e card com os blocos', () => {
-        useAnalysis.mockReturnValue({ analysis: completa, status: 'done', error: null, loading: false });
+        useAnalysis.mockReturnValue({ analysis: completa, status: 'done', error: null, loading: false, recarregar: vi.fn() });
 
         renderDrawer(dia());
 
@@ -78,7 +83,7 @@ describe('WorkoutDetailDrawer — análise do treino', () => {
     });
 
     it('concluído sem análise (204): chip sem card — o drawer segue útil', () => {
-        useAnalysis.mockReturnValue({ analysis: null, status: 'empty', error: null, loading: false });
+        useAnalysis.mockReturnValue({ analysis: null, status: 'empty', error: null, loading: false, recarregar: vi.fn() });
 
         renderDrawer(dia());
 
@@ -88,7 +93,7 @@ describe('WorkoutDetailDrawer — análise do treino', () => {
     });
 
     it('dia de hoje pendente: sem chip, sem card, com "Registrar treino" — hook desligado', () => {
-        useAnalysis.mockReturnValue({ analysis: null, status: 'idle', error: null, loading: false });
+        useAnalysis.mockReturnValue({ analysis: null, status: 'idle', error: null, loading: false, recarregar: vi.fn() });
 
         renderDrawer(dia({ isToday: true, status: 'pendente' }));
 
@@ -99,7 +104,7 @@ describe('WorkoutDetailDrawer — análise do treino', () => {
     });
 
     it('concluído: "Compartilhar" leva à tela de compartilhar do realizado; pendente não mostra', () => {
-        useAnalysis.mockReturnValue({ analysis: null, status: 'empty', error: null, loading: false });
+        useAnalysis.mockReturnValue({ analysis: null, status: 'empty', error: null, loading: false, recarregar: vi.fn() });
 
         const { unmount } = renderDrawer(dia());
         expect(screen.getByRole('link', { name: 'Compartilhar' })).toHaveAttribute('href', '#/athlete/share/tr1');
@@ -107,5 +112,46 @@ describe('WorkoutDetailDrawer — análise do treino', () => {
 
         renderDrawer(dia({ isToday: true, status: 'pendente' }));
         expect(screen.queryByRole('link', { name: 'Compartilhar' })).toBeNull();
+    });
+
+    // fix-analysis-block-reason, 3.1, 3.4, 3.6
+    it.each([
+        ['aguardando_relato', 'AGUARDANDO_RELATO', /aguardando seu relato/i],
+        ['sem_analise', 'SEM_ANALISE', /sem análise/i],
+    ] as const)('estado %s: o card aparece com o texto público', (status, estado, texto) => {
+        useAnalysis.mockReturnValue({ analysis: { estado, executado: {} }, status, error: null, loading: false, recarregar: vi.fn() });
+
+        renderDrawer(dia());
+
+        expect(screen.getByTestId('workout-analysis-card')).toBeInTheDocument();
+        expect(screen.getByText(texto)).toBeInTheDocument();
+    });
+
+    it('aguardando relato abre o "Como foi?"; o envio usa o id do realizado e reconsulta a análise', async () => {
+        const recarregar = vi.fn();
+        vi.mocked(AthleteFeedbackService.registrarFeedback).mockResolvedValue({} as never);
+        useAnalysis.mockReturnValue({
+            analysis: { estado: 'AGUARDANDO_RELATO', executado: {} }, status: 'aguardando_relato', error: null, loading: false, recarregar,
+        });
+
+        renderDrawer(dia({ workout: { ...dia().workout!, treino: { ...dia().workout!.treino, percepcaoEsforcoRealizado: undefined } } }));
+
+        expect(screen.getByText('Como foi?')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('radio', { name: /^6\b/ }));
+        await userEvent.click(screen.getByRole('button', { name: /enviar|salvar/i }));
+
+        await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+        expect(AthleteFeedbackService.registrarFeedback).toHaveBeenCalledWith('tr1', expect.objectContaining({ percepcaoEsforco: 6 }));
+    });
+
+    it.each(['done', 'pending', 'sem_analise', 'empty'] as const)('estado %s não mostra o "Como foi?"', (status) => {
+        useAnalysis.mockReturnValue({
+            analysis: status === 'empty' ? null : { ...completa, status: status === 'done' ? 'COMPLETED' : 'PENDING' },
+            status, error: null, loading: false, recarregar: vi.fn(),
+        });
+
+        renderDrawer(dia());
+
+        expect(screen.queryByText('Como foi?')).toBeNull();
     });
 });
