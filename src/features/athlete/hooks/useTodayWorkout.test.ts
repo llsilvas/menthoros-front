@@ -180,6 +180,44 @@ describe('useTodayWorkout', () => {
 
     expect(result.current.concluirError?.message).toBe('Não foi possível salvar. Tente novamente.');
   });
+  it.each([
+    [409, 'O treino mudou. Confira e tente de novo.'],
+    [422, 'A proposta não vale mais'],
+  ])('confirmação recusada com %i recarrega o treino e mostra a mensagem', async (status, mensagem) => {
+    vi.mocked(AthleteWorkoutTodayService.getTreinoHoje).mockResolvedValue(TREINO_STUB);
+    vi.mocked(AthleteWorkoutTodayService.confirmPartialProposal).mockRejectedValue(erroApi(status, 'A proposta não vale mais'));
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.confirmProposal('t1', 'a1', 0.6);
+    });
+
+    expect(AthleteWorkoutTodayService.getTreinoHoje).toHaveBeenCalled();
+    expect(result.current.proposalError?.message).toBe(mensagem);
+  });
+
+  it('exibição que falha não derruba nada', async () => {
+    vi.mocked(AthleteWorkoutTodayService.markPartialProposalShown)
+      .mockReturnValue(Promise.reject(new Error('rede')) as never);
+
+    const { result } = renderHook(() => useTodayWorkout());
+    act(() => result.current.markProposalShown('t1'));
+
+    expect(result.current.proposalError).toBeNull();
+  });
+
+  it('recusa aceita atualiza o treino', async () => {
+    vi.mocked(AthleteWorkoutTodayService.dismissPartialProposal).mockResolvedValue(TREINO_STUB);
+
+    const { result } = renderHook(() => useTodayWorkout());
+    await act(async () => {
+      await result.current.dismissProposal('t1');
+    });
+
+    expect(result.current.treino).toEqual(TREINO_STUB);
+    expect(result.current.proposalError).toBeNull();
+  });
+
 });
 
 function erro422(message: string): ApiError {

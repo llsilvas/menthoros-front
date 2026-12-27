@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
 import { elevation } from '../../../shared/design-tokens';
@@ -8,6 +8,7 @@ import { primary } from '../../../theme/tokens';
 import { WorkoutProfile } from '../../workout/profile';
 import { buildTodayWorkoutProfile, formatAlvoEtapa } from '../adapters/buildTodayWorkoutProfile';
 import { tipoTreinoLabel } from '../adapters/homeAdapter';
+import { PartialProposalCard } from '../components/PartialProposalCard';
 import { PartialWorkoutPanel } from '../components/PartialWorkoutPanel';
 import { SkipWorkoutDialog } from '../components/SkipWorkoutDialog';
 import { TodaySkippedCard } from '../components/TodaySkippedCard';
@@ -23,6 +24,7 @@ export default function AthleteWorkoutPage() {
   const {
     treino, loading, error, fetchTreino, pular, pulando, pularError,
     concluir, concluindo, concluirError, declararParcial, declarandoParcial, parcialError,
+    confirmProposal, dismissProposal, answeringProposal, proposalError, markProposalShown,
   } = useTodayWorkout();
   const { enviar: enviarRelato, enviando: enviandoRelato, error: relatoError } = useAthleteFeedback();
   const [dialogAberto, setDialogAberto] = useState(false);
@@ -33,6 +35,11 @@ export default function AthleteWorkoutPage() {
   useEffect(() => {
     fetchTreino();
   }, [fetchTreino]);
+
+  const plannedWorkoutId = treino?.id;
+  const onProposalShown = useCallback(() => {
+    if (plannedWorkoutId) markProposalShown(plannedWorkoutId);
+  }, [plannedWorkoutId, markProposalShown]);
 
   const registrar = () =>
     navigate(ROUTES.ATHLETE_TRAINING_LOG, {
@@ -88,6 +95,7 @@ export default function AthleteWorkoutPage() {
   if (!treino) {
     return (
       <Box sx={{ p: 2, textAlign: 'center', color: surface[400] }}>
+        {proposalError && <Alert severity="error" sx={{ mb: 2 }}>{proposalError.message}</Alert>}
         <Typography variant="subtitle1" sx={{ color: surface[200], mb: 1 }}>
           Nenhum treino planejado para hoje
         </Typography>
@@ -136,6 +144,19 @@ export default function AthleteWorkoutPage() {
             onSkip={() => setRelatoPara(null)}
             submitting={enviandoRelato}
             error={relatoError ? 'Não foi possível salvar. Tente novamente.' : undefined}
+          />
+        )}
+
+        {proposalError && <Alert severity="error">{proposalError.message}</Alert>}
+
+        {treino.partialProposal && !parcialAberto && (
+          <PartialProposalCard
+            proposal={treino.partialProposal}
+            duracaoMin={treino.duracaoMin}
+            submitting={answeringProposal || concluindo || pulando || declarandoParcial}
+            onShown={onProposalShown}
+            onConfirm={({ activityId, fraction }) => void confirmProposal(treino.id, activityId, fraction)}
+            onDismiss={() => void dismissProposal(treino.id)}
           />
         )}
 
@@ -208,21 +229,21 @@ export default function AthleteWorkoutPage() {
                 variant="contained"
                 fullWidth
                 onClick={concluirTreino}
-                disabled={concluindo}
+                disabled={concluindo || answeringProposal}
                 sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 48, fontWeight: 700, borderRadius: radius.lg, '&:hover': { bgcolor: primary[400] } }}
               >
                 Concluí o treino
               </Button>
               {podeParcial && (
                 <Button
-                  variant="outlined" fullWidth onClick={abrirParcial} disabled={declarandoParcial}
+                  variant="outlined" fullWidth onClick={abrirParcial} disabled={declarandoParcial || answeringProposal}
                   sx={{ borderColor: primary[500], color: primary[400], minHeight: 44, fontWeight: 700, borderRadius: radius.lg }}
                 >
                   Fiz só uma parte
                 </Button>
               )}
               {parcialError && !parcialAberto && <Alert severity="error">{parcialError.message}</Alert>}
-              <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} sx={{ color: surface[400], minHeight: 40 }}>
+              <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} disabled={answeringProposal} sx={{ color: surface[400], minHeight: 40 }}>
                 Não vou conseguir hoje
               </Button>
             </>
