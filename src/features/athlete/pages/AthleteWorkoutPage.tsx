@@ -95,6 +95,7 @@ export default function AthleteWorkoutPage() {
   if (!treino) {
     return (
       <Box sx={{ p: 2, textAlign: 'center', color: surface[400] }}>
+        {proposalError && <Alert severity="error" sx={{ mb: 2 }}>{proposalError.message}</Alert>}
         <Typography variant="subtitle1" sx={{ color: surface[200], mb: 1 }}>
           Nenhum treino planejado para hoje
         </Typography>

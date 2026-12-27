@@ -289,6 +289,12 @@ describe('AthleteWorkoutPage', () => {
       expect(screen.getByRole('button', { name: /não vou conseguir hoje/i })).toBeDisabled();
     });
 
+    it('o erro aparece mesmo quando a recarga volta sem treino hoje', () => {
+      mock({ treino: null, proposalError: new Error('A proposta não vale mais') });
+      renderPage();
+      expect(screen.getByText('A proposta não vale mais')).toBeInTheDocument();
+    });
+
     it('sem proposta não há cartão; o erro da ação aparece', () => {
       mock({ proposalError: new Error('O treino mudou. Confira e tente de novo.') });
       renderPage();
