@@ -274,7 +274,7 @@ export default function CoachAthletesPage() {
 
   const salvarAtleta = async (dados: CreateAtleta | UpdateAtleta) => {
     if (action === 'atleta-edit' && atletaParaEditar) {
-      // UpdateAtleta é Partial<CreateAtleta>: mescla com o atleta já carregado (sem 2ª busca)
+      // Vai só o que o diálogo alterou: o PUT preserva o que não for enviado.
       await AtletasService.atualizarAtleta(atletaParaEditar.id, dados as UpdateAtleta);
     } else {
       await AtletasService.cadastraAtleta(dados as CreateAtleta);
