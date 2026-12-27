@@ -247,3 +247,21 @@ describe('CurrentWeekPlan', () => {
         });
     });
 });
+
+describe('CurrentWeekPlan — parcial', () => {
+    it('card do perfil mostra o estado e o cadeado do parcial', () => {
+        stubEditHook();
+        render(
+            <CurrentWeekPlan
+                plano={{ ...PLANO_APROVADO, treinos: [{ ...TREINO_SEGUNDA, statusExecucao: 'PARCIAL', editable: false, editRejection: 'NOT_PENDING' }] }}
+                atletaId="atleta-1"
+                onGerarPlano={vi.fn()}
+                onRevisarPlano={vi.fn()}
+                onTreinoEditado={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByText('Feito em parte')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Treino feito em parte — não editável' })).toBeInTheDocument();
+    });
+});

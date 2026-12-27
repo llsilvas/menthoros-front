@@ -3,6 +3,7 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
+import TimelapseIcon from '@mui/icons-material/Timelapse';
 import FlagIcon from '@mui/icons-material/Flag';
 import { Card } from '../../../shared/components/Card';
 import { content, primary, semantic, surface, text } from '../../../theme/tokens';
@@ -114,6 +115,7 @@ function LinhaIntensidade({ linha }: { linha: IntensityLine }) {
 
 function IconeEstado({ icone, cor }: Pick<EstadoTreinoVisual, 'icone' | 'cor'>) {
     if (icone === 'realizado') return <CheckCircleIcon sx={{ fontSize: 16, color: cor ?? semantic.success[500] }} />;
+    if (icone === 'parcial') return <TimelapseIcon sx={{ fontSize: 16, color: surface[200] }} />;
     if (icone === 'perdido') return <CancelIcon sx={{ fontSize: 16, color: cor ?? surface[500] }} />;
     return <RadioButtonUncheckedIcon sx={{ fontSize: 16, color: COR_ICONE_PENDENTE }} />;
 }

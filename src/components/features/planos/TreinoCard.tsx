@@ -11,6 +11,7 @@ import {
 import {
     CheckCircle as CheckCircleIcon,
     RadioButtonUnchecked as PendingIcon,
+    Timelapse as TimelapseIcon,
     Cancel as CancelIcon,
     InfoOutlined as InfoIcon,
     EmojiEvents as TrophyIcon,
@@ -76,6 +77,7 @@ const TreinoCard: React.FC<TreinoCardProps> = ({ treino, onDetalhes, onMarcarRea
         : treino.statusTreino;
     const isRealizado = statusValue === 'REALIZADO' || treino.realizado === true;
     const isPerdido = statusValue === 'PERDIDO';
+    const isParcial = statusValue === 'PARCIAL';
     const hoje = new Date().toISOString().split('T')[0];
     const treinoPassado = treino.dataTreino ? treino.dataTreino <= hoje : false;
     const podeMarcardPerdido = !isRealizado && !isPerdido && treinoPassado && !!onMarcarPerdido;
@@ -94,7 +96,7 @@ const TreinoCard: React.FC<TreinoCardProps> = ({ treino, onDetalhes, onMarcarRea
     const mostrarInsight = isRealizado && (analiseStatus === 'pronta' || analiseStatus === 'processando' || analiseStatus === 'loading');
     // Estado: borda 1px + tinta suave. O texto do estado vai no cabeçalho — cor nunca é o único sinal.
     const estadoCor = isRealizado ? semantic.success[500] : isPerdido ? semantic.danger[500] : null;
-    const estadoLabel = isRealizado ? 'Realizado' : isPerdido ? 'Perdido' : 'Pendente';
+    const estadoLabel = isRealizado ? 'Realizado' : isPerdido ? 'Perdido' : isParcial ? 'Feito em parte' : 'Pendente';
     const tipoCodigo = String(getSafeValue(treino.tipoTreino));
     const diaCurto = formatarDiaCurto(String(getSafeValue(treino.diaSemana)));
     const dataCurta = treino.dataTreino ? formatarDataCurta(treino.dataTreino) : null;
@@ -144,6 +146,8 @@ const TreinoCard: React.FC<TreinoCardProps> = ({ treino, onDetalhes, onMarcarRea
                             <CheckCircleIcon sx={{ fontSize: 16, color: semantic.success[500] }} />
                         ) : isPerdido ? (
                             <CancelIcon sx={{ fontSize: 16, color: semantic.danger[500] }} />
+                        ) : isParcial ? (
+                            <TimelapseIcon sx={{ fontSize: 16, color: surface[200] }} />
                         ) : (
                             <PendingIcon sx={{ fontSize: 16, color: surface[500] }} />
                         )}

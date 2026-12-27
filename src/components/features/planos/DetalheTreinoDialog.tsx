@@ -186,8 +186,10 @@ const DetalheTreinoDialog: React.FC<DetalheTreinoDialogProps> = ({ open, onClose
         (a, b) => getSafeNumber(a.ordem) - getSafeNumber(b.ordem)
     );
 
-    const statusLabel = getSafeLabel(dados.statusTreino);
-    const statusColor = getSafeColor(dados.statusTreino, surface[400]);
+    // O backend rotula PARCIAL como "Parcial" em laranja; aqui vale o mesmo nome e tom neutro dos cards.
+    const isParcial = getSafeValue(dados.statusTreino) === 'PARCIAL';
+    const statusLabel = isParcial ? 'Feito em parte' : getSafeLabel(dados.statusTreino);
+    const statusColor = isParcial ? surface[600] : getSafeColor(dados.statusTreino, surface[400]);
     const diaSemanaLabel = getSafeLabel(dados.diaSemana);
     const fonteDadosLabel = getSafeLabel(dados.fonteDados);
     const fonteDadosValue = typeof dados.fonteDados === 'object' ? dados.fonteDados?.value : dados.fonteDados;
