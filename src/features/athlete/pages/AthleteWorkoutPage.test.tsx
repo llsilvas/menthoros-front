@@ -282,6 +282,13 @@ describe('AthleteWorkoutPage', () => {
       expect(dismissProposal).toHaveBeenCalledWith('t1');
     });
 
+    it('com a resposta em andamento, as outras ações ficam travadas', () => {
+      mock({ treino: COM_PROPOSTA, answeringProposal: true });
+      renderPage();
+      expect(screen.getByRole('button', { name: /concluí o treino/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /não vou conseguir hoje/i })).toBeDisabled();
+    });
+
     it('sem proposta não há cartão; o erro da ação aparece', () => {
       mock({ proposalError: new Error('O treino mudou. Confira e tente de novo.') });
       renderPage();

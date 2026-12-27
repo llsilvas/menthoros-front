@@ -152,9 +152,9 @@ export default function AthleteWorkoutPage() {
           <PartialProposalCard
             proposal={treino.partialProposal}
             duracaoMin={treino.duracaoMin}
-            submitting={answeringProposal}
+            submitting={answeringProposal || concluindo || pulando || declarandoParcial}
             onShown={onProposalShown}
-            onConfirm={() => void confirmProposal(treino.id, treino.partialProposal!.activityId, treino.partialProposal!.fraction)}
+            onConfirm={({ activityId, fraction }) => void confirmProposal(treino.id, activityId, fraction)}
             onDismiss={() => void dismissProposal(treino.id)}
           />
         )}
@@ -228,21 +228,21 @@ export default function AthleteWorkoutPage() {
                 variant="contained"
                 fullWidth
                 onClick={concluirTreino}
-                disabled={concluindo}
+                disabled={concluindo || answeringProposal}
                 sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 48, fontWeight: 700, borderRadius: radius.lg, '&:hover': { bgcolor: primary[400] } }}
               >
                 Concluí o treino
               </Button>
               {podeParcial && (
                 <Button
-                  variant="outlined" fullWidth onClick={abrirParcial} disabled={declarandoParcial}
+                  variant="outlined" fullWidth onClick={abrirParcial} disabled={declarandoParcial || answeringProposal}
                   sx={{ borderColor: primary[500], color: primary[400], minHeight: 44, fontWeight: 700, borderRadius: radius.lg }}
                 >
                   Fiz só uma parte
                 </Button>
               )}
               {parcialError && !parcialAberto && <Alert severity="error">{parcialError.message}</Alert>}
-              <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} sx={{ color: surface[400], minHeight: 40 }}>
+              <Button variant="text" fullWidth onClick={() => setDialogAberto(true)} disabled={answeringProposal} sx={{ color: surface[400], minHeight: 40 }}>
                 Não vou conseguir hoje
               </Button>
             </>

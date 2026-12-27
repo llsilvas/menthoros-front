@@ -196,6 +196,16 @@ describe('useTodayWorkout', () => {
     expect(result.current.proposalError?.message).toBe(mensagem);
   });
 
+  it('exibição que falha não derruba nada', async () => {
+    vi.mocked(AthleteWorkoutTodayService.markPartialProposalShown)
+      .mockReturnValue(Promise.reject(new Error('rede')) as never);
+
+    const { result } = renderHook(() => useTodayWorkout());
+    act(() => result.current.markProposalShown('t1'));
+
+    expect(result.current.proposalError).toBeNull();
+  });
+
   it('recusa aceita atualiza o treino', async () => {
     vi.mocked(AthleteWorkoutTodayService.dismissPartialProposal).mockResolvedValue(TREINO_STUB);
 

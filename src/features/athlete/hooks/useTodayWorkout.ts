@@ -44,6 +44,7 @@ export function useTodayWorkout() {
         try {
             setPulando(true);
             setPularError(null);
+            setProposalError(null);
             const atualizado = await AthleteWorkoutTodayService.pularHoje(motivo);
             setTreino(atualizado);
             return atualizado;
@@ -60,6 +61,7 @@ export function useTodayWorkout() {
         try {
             setConcluindo(true);
             setConcluirError(null);
+            setProposalError(null);
             const atualizado = await AthleteWorkoutTodayService.concluirHoje();
             setTreino(atualizado);
             return atualizado;
@@ -76,6 +78,7 @@ export function useTodayWorkout() {
         try {
             setDeclarandoParcial(true);
             setParcialError(null);
+            setProposalError(null);
             const atualizado = await AthleteWorkoutTodayService.declararParcialHoje(input);
             setTreino(atualizado);
             return atualizado;
@@ -118,7 +121,7 @@ export function useTodayWorkout() {
 
     // Métrica de exibição: falhar aqui não pode atrapalhar o atleta.
     const markProposalShown = useCallback((plannedWorkoutId: string) => {
-        void Promise.resolve(AthleteWorkoutTodayService.markPartialProposalShown(plannedWorkoutId)).catch(() => {});
+        AthleteWorkoutTodayService.markPartialProposalShown(plannedWorkoutId).catch(() => {});
     }, []);
 
     return {

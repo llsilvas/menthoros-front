@@ -10,7 +10,7 @@ interface PartialProposalCardProps {
   duracaoMin?: number;
   submitting: boolean;
   onShown: () => void;
-  onConfirm: () => void;
+  onConfirm: (proposal: PartialProposal) => void;
   onDismiss: () => void;
 }
 
@@ -29,7 +29,7 @@ export function PartialProposalCard({ proposal, duracaoMin, submitting, onShown,
         Seu relógio registrou {proposal.doneDurationMin} de {duracaoMin} min ({Math.round(proposal.fraction * 100)}%)
       </Typography>
       <Button
-        variant="contained" fullWidth onClick={onConfirm} disabled={submitting}
+        variant="contained" fullWidth onClick={() => onConfirm(proposal)} disabled={submitting}
         sx={{ bgcolor: primary[500], color: elevation.base, minHeight: 44, fontWeight: 700, borderRadius: radius.lg, '&:hover': { bgcolor: primary[400] } }}
       >
         Confirmar
