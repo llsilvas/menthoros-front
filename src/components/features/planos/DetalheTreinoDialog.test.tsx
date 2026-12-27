@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { TreinoService } from '../../../api/services/TreinoService';
 import DetalheTreinoDialog from './DetalheTreinoDialog';
 import type { TreinoPlanejado } from '../../../types/TreinoPlanejado';
 
@@ -106,5 +107,26 @@ describe('DetalheTreinoDialog — atribuição do realizado (garmin-activity-ing
   it('sem realizado do Garmin, nenhuma atribuição', () => {
     renderizar({ ...TREINO, completedSource: { value: 'STRAVA', label: 'Strava' } });
     expect(screen.queryByText(/^Garmin/)).toBeNull();
+  });
+});
+
+describe('DetalheTreinoDialog — parcial', () => {
+  const PARCIAL = { value: 'PARCIAL', label: 'Parcial', color: '#FF9800' };
+
+  it('chip diz "Feito em parte" com o treino já completo', () => {
+    renderizar({ ...TREINO, statusTreino: PARCIAL });
+
+    expect(screen.getByText('Feito em parte')).toBeInTheDocument();
+    expect(screen.queryByText('Parcial')).toBeNull();
+  });
+
+  it('continua dizendo "Feito em parte" depois de buscar os detalhes', async () => {
+    vi.mocked(TreinoService.obterTreino).mockResolvedValueOnce({ ...TREINO, statusTreino: PARCIAL, descricao: 'veio da API' } as never);
+    renderizar({ ...TREINO, etapas: [], statusTreino: PARCIAL });
+
+    await waitFor(() => expect(TreinoService.obterTreino).toHaveBeenCalled());
+    expect(await screen.findByTestId('workout-profile')).toBeInTheDocument();
+    expect(screen.getByText('Feito em parte')).toBeInTheDocument();
+    expect(screen.queryByText('Parcial')).toBeNull();
   });
 });

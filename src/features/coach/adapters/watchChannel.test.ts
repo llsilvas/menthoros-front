@@ -36,3 +36,9 @@ describe('buildLockLabelFromRejection', () => {
         expect(buildLockLabelFromRejection('NOVO_MOTIVO', 'PENDENTE')).toBe('Treino não editável');
     });
 });
+
+describe('buildLockLabelFromRejection — parcial', () => {
+    it('diz que o treino foi feito em parte', () => {
+        expect(buildLockLabelFromRejection('NOT_PENDING', 'PARCIAL')).toBe('Treino feito em parte — não editável');
+    });
+});

@@ -42,7 +42,7 @@ export interface TreinoPlanejadoResumoDto {
     tipoTreino: string;
     /** Ausente quando o treino não prescreve distância. */
     distanciaKm?: number;
-    statusExecucao: 'PENDENTE' | 'REALIZADO' | 'PERDIDO' | 'CANCELADO';
+    statusExecucao: 'PENDENTE' | 'REALIZADO' | 'PARCIAL' | 'PERDIDO' | 'CANCELADO';
     duracaoMin?: string;   // ISO-8601, ex: "PT60M" ou "PT1H30M"
     zonaAlvo?: string;
     percepcaoEsforcoEsperada?: number;

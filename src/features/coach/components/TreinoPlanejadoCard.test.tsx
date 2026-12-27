@@ -205,3 +205,14 @@ describe('TreinoPlanejadoCard — selo de edição pós-aprovação (coach-edita
         expect(screen.queryByText('Editado após aprovação')).not.toBeInTheDocument();
     });
 });
+
+describe('TreinoPlanejadoCard — parcial', () => {
+    it('PARCIAL vira "Feito em parte" com ícone diferente do de pendente', () => {
+        renderCard({ estado: estadoDeExecucao('PARCIAL') });
+
+        expect(screen.getByText('Feito em parte')).toBeInTheDocument();
+        expect(screen.queryByText('Pendente')).not.toBeInTheDocument();
+        expect(screen.getByTestId('TimelapseIcon')).toBeInTheDocument();
+        expect(screen.queryByTestId('RadioButtonUncheckedIcon')).not.toBeInTheDocument();
+    });
+});

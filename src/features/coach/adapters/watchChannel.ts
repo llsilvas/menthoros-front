@@ -26,6 +26,7 @@ const ROTULO_RECUSA: Record<string, string> = {
 
 const ROTULO_EXECUCAO: Record<string, string> = {
     REALIZADO: 'Treino realizado — não editável',
+    PARCIAL: 'Treino feito em parte — não editável',
     PERDIDO: 'Treino perdido — não editável',
     CANCELADO: 'Treino cancelado — não editável',
 };
