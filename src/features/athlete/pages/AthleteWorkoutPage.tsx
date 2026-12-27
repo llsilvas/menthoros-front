@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
 import { elevation } from '../../../shared/design-tokens';
@@ -8,6 +8,7 @@ import { primary } from '../../../theme/tokens';
 import { WorkoutProfile } from '../../workout/profile';
 import { buildTodayWorkoutProfile, formatAlvoEtapa } from '../adapters/buildTodayWorkoutProfile';
 import { tipoTreinoLabel } from '../adapters/homeAdapter';
+import { PartialProposalCard } from '../components/PartialProposalCard';
 import { PartialWorkoutPanel } from '../components/PartialWorkoutPanel';
 import { SkipWorkoutDialog } from '../components/SkipWorkoutDialog';
 import { TodaySkippedCard } from '../components/TodaySkippedCard';
@@ -23,6 +24,7 @@ export default function AthleteWorkoutPage() {
   const {
     treino, loading, error, fetchTreino, pular, pulando, pularError,
     concluir, concluindo, concluirError, declararParcial, declarandoParcial, parcialError,
+    confirmProposal, dismissProposal, answeringProposal, proposalError, markProposalShown,
   } = useTodayWorkout();
   const { enviar: enviarRelato, enviando: enviandoRelato, error: relatoError } = useAthleteFeedback();
   const [dialogAberto, setDialogAberto] = useState(false);
@@ -33,6 +35,11 @@ export default function AthleteWorkoutPage() {
   useEffect(() => {
     fetchTreino();
   }, [fetchTreino]);
+
+  const plannedWorkoutId = treino?.id;
+  const onProposalShown = useCallback(() => {
+    if (plannedWorkoutId) markProposalShown(plannedWorkoutId);
+  }, [plannedWorkoutId, markProposalShown]);
 
   const registrar = () =>
     navigate(ROUTES.ATHLETE_TRAINING_LOG, {
@@ -136,6 +143,19 @@ export default function AthleteWorkoutPage() {
             onSkip={() => setRelatoPara(null)}
             submitting={enviandoRelato}
             error={relatoError ? 'Não foi possível salvar. Tente novamente.' : undefined}
+          />
+        )}
+
+        {proposalError && <Alert severity="error">{proposalError.message}</Alert>}
+
+        {treino.partialProposal && !parcialAberto && (
+          <PartialProposalCard
+            proposal={treino.partialProposal}
+            duracaoMin={treino.duracaoMin}
+            submitting={answeringProposal}
+            onShown={onProposalShown}
+            onConfirm={() => void confirmProposal(treino.id, treino.partialProposal!.activityId, treino.partialProposal!.fraction)}
+            onDismiss={() => void dismissProposal(treino.id)}
           />
         )}
 
