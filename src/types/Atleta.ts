@@ -38,9 +38,8 @@ export interface CreateAtleta {
     descricaoLesao?:string;
 }
 
-export interface UpdateAtleta  extends Partial<CreateAtleta> {
-    id:string;
-}
+/** Edição parcial: o PUT preserva o que não for enviado. */
+export type UpdateAtleta = Partial<CreateAtleta> & { nome: string };
 
 export interface CrudState {
   atletas: Atleta[];

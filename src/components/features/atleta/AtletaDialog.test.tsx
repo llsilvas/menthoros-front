@@ -77,7 +77,7 @@ describe('AtletaDialog', () => {
       expect(screen.getByLabelText('Data de nascimento *')).toHaveValue('1993-05-15');
     });
 
-    it('editar só o objetivo e salvar envia a data original, sem redigitar', async () => {
+    it('editar só o objetivo e salvar não reenvia a data', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
       const user = userEvent.setup();
       render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
@@ -87,9 +87,7 @@ describe('AtletaDialog', () => {
       await user.type(objetivo, 'Meia maratona');
       await user.click(salvar());
 
-      expect(onSave).toHaveBeenCalledWith(
-        expect.objectContaining({ dataNascimento: '1993-05-15', objetivo: 'Meia maratona' }),
-      );
+      expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva', objetivo: 'Meia maratona' });
     });
 
     it('atleta legado sem data abre vazio e bloqueia o salvamento', async () => {
@@ -327,5 +325,62 @@ describe('AtletaDialog', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(onSave).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('AtletaDialog — edição envia só o alterado', () => {
+  async function editar(atleta: Atleta, agir: (user: User) => Promise<void>) {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atleta} />);
+    await agir(user);
+    await user.click(salvar());
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    return onSave.mock.calls[0][0];
+  }
+  const caixa = () => screen.getByRole('checkbox', { name: /lesão/i });
+  const descricao = () => screen.getByRole('textbox', { name: /descrição/i });
+
+  it('mudar só o nome não envia lesão, e-mail nem os demais campos', async () => {
+    const enviado = await editar(atletaCadastrado({ email: 'ana@exemplo.com' }), async (user) => {
+      await user.type(screen.getByLabelText('Nome *'), ' Souza');
+    });
+
+    expect(enviado).toEqual({ nome: 'Ana Silva Souza' });
+  });
+
+  it('marcar e desmarcar o mesmo dia não conta como alteração', async () => {
+    const enviado = await editar(atletaCadastrado(), async (user) => {
+      await user.click(chip('Segunda'));
+      await user.click(chip('Segunda'));
+    });
+
+    expect(enviado).toEqual({ nome: 'Ana Silva' });
+  });
+
+  it('marcar lesão, digitar e desmarcar não envia a descrição', async () => {
+    const enviado = await editar(atletaCadastrado(), async (user) => {
+      await user.click(caixa());
+      await user.type(descricao(), 'joelho');
+      await user.click(caixa());
+    });
+
+    expect(enviado).toEqual({ nome: 'Ana Silva' });
+  });
+
+  it('desmarcar uma lesão ativa envia a liberação', async () => {
+    const enviado = await editar(atletaCadastrado({ temLesao: true, descricaoLesao: 'joelho' }), async (user) => {
+      await user.click(caixa());
+    });
+
+    expect(enviado).toEqual({ nome: 'Ana Silva', temLesao: false });
+  });
+
+  it('apagar o e-mail envia vazio', async () => {
+    const enviado = await editar(atletaCadastrado({ email: 'ana@exemplo.com' }), async (user) => {
+      await user.clear(screen.getByLabelText(/e-mail/i));
+    });
+
+    expect(enviado).toEqual({ nome: 'Ana Silva', email: '' });
   });
 });

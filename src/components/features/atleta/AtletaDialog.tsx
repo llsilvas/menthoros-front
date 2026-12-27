@@ -70,7 +70,7 @@ const getInitialFormData = (atleta?: Atleta): AtletaFormState => ({
     descricaoLesao: typeof atleta?.descricaoLesao === 'string' ? atleta.descricaoLesao : "",
 });
 
-const toPayload = (form: AtletaFormState, id?: string): CreateAtleta | UpdateAtleta => {
+const toPayload = (form: AtletaFormState): CreateAtleta => {
     const base: CreateAtleta = {
         nome: form.nome,
         email: form.email,
@@ -85,7 +85,28 @@ const toPayload = (form: AtletaFormState, id?: string): CreateAtleta | UpdateAtl
         temLesao: form.temLesao,
         descricaoLesao: form.descricaoLesao,
     };
-    return id ? { ...base, id } : base;
+    return base;
+};
+
+const mesmoValor = (a: unknown, b: unknown): boolean =>
+    Array.isArray(a) && Array.isArray(b)
+        ? a.length === b.length && a.every(v => b.includes(v))
+        : a === b;
+
+/**
+ * Edição envia só o que o treinador alterou (mais o nome): o PUT preserva o que não vai, então um
+ * formulário aberto há tempo não desfaz o que mudou no atleta nesse meio-tempo, lesão incluída.
+ */
+const toAlteracoes = (inicial: AtletaFormState, atual: AtletaFormState): UpdateAtleta => {
+    const payload = toPayload(atual);
+    const alterado = Object.fromEntries(
+        (Object.entries(payload) as [keyof AtletaFormState, unknown][])
+            .filter(([campo]) => !mesmoValor(inicial[campo], atual[campo])),
+    ) as UpdateAtleta;
+    // a descrição só vale com a caixa marcada; escondida, o texto digitado não é intenção de gravar
+    if (!atual.temLesao) delete alterado.descricaoLesao;
+    else if (alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
+    return { ...alterado, nome: atual.nome };
 };
 
 const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atleta }) => {
@@ -149,7 +170,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
         setSubmitError(null);
 
         try {
-            await onSave(toPayload(formData, atleta?.id));
+            await onSave(atleta ? toAlteracoes(getInitialFormData(atleta), formData) : toPayload(formData));
             onClose();
         } catch (error) {
             setSubmitError(describeAthleteSaveError(error).message);

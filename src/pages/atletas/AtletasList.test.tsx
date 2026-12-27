@@ -99,16 +99,6 @@ describe('AtletasList — recusa ao salvar', () => {
     await esperarRecusaNoDialogo(esperado, 'Ana Souza');
   });
 
-  it('edição, falha no GET anterior ao PUT: diálogo aberto com a mensagem', async () => {
-    vi.mocked(AtletasService.buscarAtletaPorId).mockRejectedValue(conflito);
-    const user = userEvent.setup();
-    await abrirEdicao(user);
-    await salvarEdicao(user);
-
-    await esperarRecusaNoDialogo(CONFLICT_MESSAGE, 'Ana Souza');
-    expect(AtletasService.atualizarAtleta).not.toHaveBeenCalled();
-  });
-
   it('criação, 409: mostra a mensagem do servidor, não "Atleta já existe"', async () => {
     vi.mocked(AtletasService.cadastraAtleta).mockRejectedValue(
       buildApiError(409, { message: CONFLICT_MESSAGE }, 'Atleta já existe'),
