@@ -64,7 +64,7 @@ vi.mock('../../../components/features/atleta/AtletaDialog', () => ({
     open ? (
       <div>
         stub-atleta-dialog {atleta ? 'edit' : 'new'}
-        {/* o dialog real devolve só o que o form tem; o merge com o atleta carregado é da página */}
+        {/* o dialog real devolve só o que mudou */}
         <button onClick={() => onSave({ objetivo: 'Meia maratona' })}>stub-salvar</button>
       </div>
     ) : null,
@@ -188,7 +188,7 @@ describe('CoachAthletesPage — ações por atleta', () => {
     expect(AtletasService.buscarAtletaPorId).toHaveBeenCalledWith('a1');
   });
 
-  it('salvar a edição leva a data de nascimento original no PUT, sem ela ter sido digitada', async () => {
+  it('salvar a edição envia só o que o diálogo devolveu, sem mesclar o atleta carregado', async () => {
     vi.mocked(AtletasService.buscarAtletaPorId).mockResolvedValueOnce(
       { id: 'a1', nome: 'Ana Silva', dataNascimento: '1993-05-15', objetivo: 'Correr 10K' } as never,
     );
@@ -199,10 +199,7 @@ describe('CoachAthletesPage — ações por atleta', () => {
     fireEvent.click(await screen.findByText('stub-salvar'));
 
     await waitFor(() =>
-      expect(AtletasService.atualizarAtleta).toHaveBeenCalledWith(
-        'a1',
-        expect.objectContaining({ dataNascimento: '1993-05-15', objetivo: 'Meia maratona' }),
-      ),
+      expect(AtletasService.atualizarAtleta).toHaveBeenCalledWith('a1', { objetivo: 'Meia maratona' }),
     );
   });
 

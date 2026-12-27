@@ -80,7 +80,7 @@ test.describe('Atleta — edição com data de nascimento', () => {
     await autenticarComPkce(page, { roles: ['TECNICO'] })
   })
 
-  test('abre com a data carregada e salva sem redigitá-la', async ({ page }) => {
+  test('abre com a data carregada e não a reenvia ao salvar outro campo', async ({ page }) => {
     let corpoPut: Record<string, unknown> | null = null
     await page.route(ATLETA_API, async (route) => {
       if (route.request().method() === 'PUT') {
@@ -100,7 +100,7 @@ test.describe('Atleta — edição com data de nascimento', () => {
     await page.getByRole('button', { name: 'Salvar alterações' }).click()
 
     await expect.poll(() => corpoPut).not.toBeNull()
-    expect(corpoPut).toMatchObject({ dataNascimento: DATA_NASCIMENTO, objetivo: 'Meia maratona' })
+    expect(corpoPut).toEqual({ nome: atletaCadastrado().nome, objetivo: 'Meia maratona' })
     await expect(page.getByText('Data de nascimento é obrigatória')).toHaveCount(0)
   })
 

@@ -1,5 +1,5 @@
 
-import type { Atleta, CreateAtleta } from '../../types/Atleta';
+import type { Atleta, CreateAtleta, UpdateAtleta } from '../../types/Atleta';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -35,7 +35,7 @@ export class AtletasService {
      */
     public static atualizarAtleta(
         id: string,
-        requestBody: CreateAtleta,
+        requestBody: UpdateAtleta,
     ): CancelablePromise<Atleta> {
         return __request(OpenAPI, {
             method: 'PUT',
