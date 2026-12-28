@@ -9,6 +9,8 @@ interface AthleteNameCellProps {
     name: string;
     /** Há SugestaoCoach PENDING para este atleta — mesmo ponto visual do calendário (add-pending-suggestion-badge). */
     hasPendingSuggestion: boolean;
+    /** Cadastro pendente ou incompleto, com o que falta. */
+    registrationNotice?: string;
 }
 
 /**
@@ -20,7 +22,7 @@ interface AthleteNameCellProps {
  * Lê o estado por atletaId com assinatura seletiva (`useAtletaPlanGeneration`): só a linha em
  * geração re-renderiza a cada tick do polling; as demais linhas não são afetadas.
  */
-export function AthleteNameCell({ id, name, hasPendingSuggestion }: AthleteNameCellProps) {
+export function AthleteNameCell({ id, name, hasPendingSuggestion, registrationNotice }: AthleteNameCellProps) {
     const gen = useAtletaPlanGeneration(id);
     const gerando = gen?.status === 'gerando';
     const concluido = gen?.status === 'concluido';
@@ -66,6 +68,11 @@ export function AthleteNameCell({ id, name, hasPendingSuggestion }: AthleteNameC
                 <Typography sx={{ fontSize: '0.8rem', fontWeight: 500, color: surface[50] }} noWrap>
                     {name}
                 </Typography>
+                {registrationNotice && !gen && (
+                    <Typography sx={{ fontSize: '0.66rem', color: semantic.warning[500], lineHeight: 1.2 }} noWrap title={registrationNotice}>
+                        {registrationNotice}
+                    </Typography>
+                )}
                 {gerando && (
                     <Typography sx={{ fontSize: '0.66rem', color: primary[500], lineHeight: 1.2 }}>Gerando plano…</Typography>
                 )}

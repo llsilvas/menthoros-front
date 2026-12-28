@@ -161,4 +161,27 @@ export class AtletasService {
             },
         });
     }
+
+    /**
+     * Libera para treino um atleta com cadastro pendente, informando se há lesão.
+     *
+     * @throws ApiError 422 quando faltam campos do cadastro
+     */
+    public static liberarParaTreino(
+        atletaId: string,
+        requestBody: { temLesao: boolean; descricaoLesao?: string },
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/{id}/release',
+            path: { id: atletaId },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                403: 'Acesso negado',
+                404: 'Atleta inativo',
+                422: 'Campos do cadastro faltando',
+            },
+        });
+    }
 }
