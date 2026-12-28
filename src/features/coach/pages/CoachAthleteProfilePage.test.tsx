@@ -368,6 +368,13 @@ describe('CoachAthleteProfilePage', () => {
         expect(screen.getByText(/Nenhum plano gerado/i)).toBeInTheDocument();
     });
 
+    it('mostra o objetivo ausente como não informado', () => {
+        mockHook({ profile: { ...STUB_PROFILE, objetivo: null } });
+        renderPage('uuid-1');
+
+        expect(screen.getByText(/Objetivo não informado/)).toBeInTheDocument();
+    });
+
     it('não oferece preencher o onboarding pelo atleta', () => {
         mockHook({ profile: STUB_PROFILE });
         renderPage('uuid-1');

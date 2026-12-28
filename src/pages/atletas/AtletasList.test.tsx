@@ -150,3 +150,15 @@ describe('AtletasList — recusa ao salvar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Falha ao listar');
   });
 });
+
+describe('AtletasList — atleta só com nome e e-mail', () => {
+  it('lista o atleta mínimo sem dias nem objetivo', async () => {
+    vi.mocked(AtletasService.listarAtletas).mockResolvedValue([
+      { id: 'm1', nome: 'Mina Costa', email: 'mina@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false },
+    ]);
+    render(<AtletasList />);
+
+    expect(await screen.findByText('Mina Costa')).toBeInTheDocument();
+    expect(screen.getByText('Sem rotina definida')).toBeInTheDocument();
+  });
+});
