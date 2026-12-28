@@ -85,7 +85,6 @@ function renderPage(atletaId = 'uuid-1', contexto?: Record<string, unknown>) {
                 <Route element={<Outlet context={contexto} />}>
                     <Route path="/coach/athletes/:atletaId" element={<CoachAthleteProfilePage />} />
                 </Route>
-                <Route path="/coach/athletes/:atletaId/onboarding" element={<div>Onboarding</div>} />
                 <Route path="/coach/athletes" element={<div>Roster</div>} />
                 <Route path="/coach/inbox" element={<div>Inbox</div>} />
                 <Route path="/coach/planos/revisao" element={<div>Revisão</div>} />
@@ -369,14 +368,11 @@ describe('CoachAthleteProfilePage', () => {
         expect(screen.getByText(/Nenhum plano gerado/i)).toBeInTheDocument();
     });
 
-    it('navega para o onboarding do atleta ao clicar em "Preencher onboarding" (coach-como-proxy)', async () => {
+    it('não oferece preencher o onboarding pelo atleta', () => {
         mockHook({ profile: STUB_PROFILE });
-        const user = userEvent.setup();
         renderPage('uuid-1');
 
-        await user.click(screen.getByRole('button', { name: /preencher onboarding/i }));
-
-        expect(await screen.findByText('Onboarding')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /preencher onboarding/i })).not.toBeInTheDocument();
     });
 
     it('abre o KudosDialog ao clicar em "Reconhecer progresso"', async () => {

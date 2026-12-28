@@ -3,16 +3,9 @@ import { OnboardingService } from '../api/services/OnboardingService';
 import { resolverAtletaIdAtual } from './resolverAtletaId';
 import type { AthleteOnboardingProfile, OnboardingConclusaoInput, OnboardingConclusaoResult, OnboardingDraftInput } from '../types/Onboarding';
 
-/**
- * Onboarding de um atleta. Por padrão resolve o `atletaId` via `GET /users/me` (fluxo do próprio
- * atleta autenticado). Quando `atletaIdParam` é informado (coach-como-proxy, rota
- * `/coach/athletes/:atletaId/onboarding`), usa esse id diretamente e pula a resolução via
- * `getMe()` — o backend já deriva `preenchidoPorCoach` do papel do chamador via JWT, sem precisar
- * de nenhum flag extra no client (athlete-onboarding-baseline, CA7). Busca o rascunho existente
- * para retomar (CA8) e expõe `updateDraft`/`saveDraft`/`concluir` para o formulário multi-etapa.
- */
-export const useOnboarding = (atletaIdParam?: string) => {
-    const [atletaId, setAtletaId] = useState<string | null>(atletaIdParam ?? null);
+/** Onboarding do próprio atleta autenticado: o `atletaId` vem de `GET /users/me`. */
+export const useOnboarding = () => {
+    const [atletaId, setAtletaId] = useState<string | null>(null);
     const [draft, setDraft] = useState<OnboardingDraftInput>({});
     const [profile, setProfile] = useState<AthleteOnboardingProfile | null>(null);
     const [loading, setLoading] = useState(true);
@@ -25,7 +18,7 @@ export const useOnboarding = (atletaIdParam?: string) => {
         setLoading(true);
         setFetchError(null);
         try {
-            const idAtual = atletaIdParam ?? await resolverAtletaIdAtual();
+            const idAtual = await resolverAtletaIdAtual();
             if (!idAtual) {
                 setFetchError(new Error('Usuário sem atleta vinculado'));
                 return;
@@ -41,7 +34,7 @@ export const useOnboarding = (atletaIdParam?: string) => {
         } finally {
             setLoading(false);
         }
-    }, [atletaIdParam]);
+    }, []);
 
     const updateDraft = useCallback((patch: Partial<OnboardingDraftInput>) => {
         setDraft((prev) => ({ ...prev, ...patch }));

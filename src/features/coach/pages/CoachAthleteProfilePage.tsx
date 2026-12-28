@@ -15,7 +15,6 @@ import {
     ArrowBack as ArrowBackIcon,
     Refresh as RefreshIcon,
     EmojiEvents as EmojiEventsIcon,
-    AssignmentInd as AssignmentIndIcon,
 } from '@mui/icons-material';
 import type { PMCRange } from '../../athlete/components/PMCChart';
 import { buildPmcDataPoints } from '../../athlete/adapters/pmcAdapter';
@@ -186,7 +185,7 @@ export default function CoachAthleteProfilePage() {
                             {profile.nivelExperiencia
                                 ? profile.nivelExperiencia.replace(/_/g, ' ')
                                 : 'Nível não informado'}
-                            {profile.objetivo ? ` · ${profile.objetivo}` : ''}
+                            {` · ${profile.objetivo || 'Objetivo não informado'}`}
                         </Typography>
                         {profile.nextDueDate && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
@@ -202,14 +201,6 @@ export default function CoachAthleteProfilePage() {
                         <CoachWatchLine relogio={profile.relogio} avisos={profile.avisos} conexaoCanal={profile.conexaoCanal} />
                     </Box>
                     <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
-                        <Button
-                            size="small"
-                            startIcon={<AssignmentIndIcon />}
-                            onClick={() => navigate(`/coach/athletes/${atletaId}/onboarding`)}
-                            sx={{ color: surface[400] }}
-                        >
-                            Preencher onboarding
-                        </Button>
                         <Button
                             size="small"
                             startIcon={<EmojiEventsIcon />}
