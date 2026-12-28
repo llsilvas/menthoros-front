@@ -27,9 +27,9 @@ export function normalizeProfile(perfil: AthleteOnboardingProfile): AthleteOnboa
 }
 
 /**
- * Onboarding do atleta e status de calibração (athlete-onboarding-baseline). Acesso: o próprio
- * atleta (dono) ou qualquer TECNICO/ADMIN do tenant (coach-como-proxy) — enforçado pelo backend,
- * não pelo client.
+ * Onboarding do atleta e status de calibração (athlete-onboarding-baseline). Escrita (rascunho e
+ * conclusão): só o próprio atleta. Leitura: o atleta ou TECNICO/ADMIN do tenant. Enforçado pelo
+ * backend, não pelo client.
  */
 export class OnboardingService {
     /**

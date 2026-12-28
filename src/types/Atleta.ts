@@ -21,17 +21,13 @@ export interface Atleta {
 
 export interface CreateAtleta {
     nome:string;
-    /**
-     * Opcional para criar, **obrigatório para convidar**: `gerarConvite` recusa atleta sem e-mail.
-     * Sem este campo no formulário, o convite de acesso era inalcançável pela interface.
-     */
-    email?:string;
+    email:string;
     dataNascimento?: string;
     sexo?: Sexo;
     pesoKg?:number;
     alturaCm?:number;
     objetivo?:string;
-    nivelExperiencia: nivelExperiencia;
+    nivelExperiencia?: nivelExperiencia;
     diasDisponiveis?: diaSemana[];
     diaPreferidoLongo?: diaSemana;
     temLesao:boolean;

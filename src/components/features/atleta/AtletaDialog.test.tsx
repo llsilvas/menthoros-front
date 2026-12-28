@@ -118,6 +118,25 @@ describe('AtletaDialog', () => {
       });
     });
 
+    it('texto só com espaços e descrição de lesão escondida não vão no payload', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
+
+      await user.type(screen.getByLabelText('Nome *'), 'Ana Silva');
+      await user.type(screen.getByLabelText('E-mail *'), 'ana@exemplo.com');
+      await user.type(screen.getByLabelText('Objetivo'), '   ');
+      const lesao = screen.getByRole('checkbox', { name: /les/i });
+      await user.click(lesao);
+      await user.type(screen.getByRole('textbox', { name: /descrição da lesão/i }), 'joelho');
+      await user.click(lesao);
+      await user.click(salvar());
+
+      expect(onSave.mock.calls[0][0]).toStrictEqual({
+        nome: 'Ana Silva', email: 'ana@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false,
+      });
+    });
+
     it('criação sem nome nem e-mail bloqueia', async () => {
       const onSave = vi.fn();
       const user = userEvent.setup();

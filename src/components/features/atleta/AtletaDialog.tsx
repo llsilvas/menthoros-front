@@ -54,7 +54,9 @@ const comoOpcao = <T extends string>(valor: unknown, opcoes: readonly T[]): T | 
 const parseDecimal = (texto: string): number => Number(texto.trim().replace(',', '.'));
 
 const vazio = (valor: unknown): boolean =>
-    valor === undefined || valor === '' || (Array.isArray(valor) && valor.length === 0);
+    valor === undefined
+    || (typeof valor === 'string' && !valor.trim())
+    || (Array.isArray(valor) && valor.length === 0);
 
 const getInitialFormData = (atleta?: Atleta): AtletaFormState => ({
     nome: typeof atleta?.nome === 'string' ? atleta.nome : "",
@@ -87,7 +89,8 @@ const toPayload = (form: AtletaFormState): CreateAtleta => {
         diasDisponiveis: form.diasDisponiveis,
         diaPreferidoLongo: form.diaPreferidoLongo,
         temLesao: form.temLesao,
-        descricaoLesao: form.descricaoLesao,
+        // a descrição só vale com a caixa marcada; escondida, o texto digitado não é intenção de gravar
+        descricaoLesao: form.temLesao ? form.descricaoLesao : undefined,
     };
     // e-mail passa mesmo vazio: na edição, apagá-lo é uma alteração que o PUT aceita
     return Object.fromEntries(
@@ -110,9 +113,7 @@ const toAlteracoes = (inicial: AtletaFormState, atual: AtletaFormState): UpdateA
         (Object.entries(payload) as [keyof AtletaFormState, unknown][])
             .filter(([campo]) => !mesmoValor(inicial[campo], atual[campo])),
     ) as UpdateAtleta;
-    // a descrição só vale com a caixa marcada; escondida, o texto digitado não é intenção de gravar
-    if (!atual.temLesao) delete alterado.descricaoLesao;
-    else if (alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
+    if (atual.temLesao && alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
     return { ...alterado, nome: atual.nome };
 };
 
