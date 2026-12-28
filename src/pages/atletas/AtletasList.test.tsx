@@ -62,11 +62,12 @@ async function preencherCriacao(user: User) {
     await user.click(screen.getByRole('option', { name: opcao }));
   };
   await user.type(d.getByLabelText('Nome *'), 'Carla Souza');
-  await user.type(d.getByLabelText('Data de nascimento *'), '1993-05-15');
+  await user.type(d.getByLabelText('E-mail *'), 'carla@exemplo.com');
+  await user.type(d.getByLabelText('Data de nascimento'), '1993-05-15');
   await escolher(/sexo/i, 'Feminino');
-  await user.type(d.getByLabelText('Peso *'), '70');
-  await user.type(d.getByLabelText('Altura *'), '170');
-  await user.type(d.getByLabelText('Objetivo *'), 'Correr 10K');
+  await user.type(d.getByLabelText('Peso'), '70');
+  await user.type(d.getByLabelText('Altura'), '170');
+  await user.type(d.getByLabelText('Objetivo'), 'Correr 10K');
   await escolher(/nível de experiência/i, 'Intermediário');
   await user.click(d.getByRole('button', { name: 'Terça' }));
   await escolher(/dia do treino longo/i, 'Terça');

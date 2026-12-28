@@ -79,11 +79,12 @@ async function preencherCriacao(user: User) {
     await user.click(screen.getByRole('option', { name: opcao }));
   };
   await user.type(campo('Nome *'), 'Carla Souza');
-  await user.type(campo('Data de nascimento *'), '1993-05-15');
+  await user.type(campo('E-mail *'), 'carla@exemplo.com');
+  await user.type(campo('Data de nascimento'), '1993-05-15');
   await escolher(/sexo/i, 'Feminino');
-  await user.type(campo('Peso *'), '301');
-  await user.type(campo('Altura *'), '170');
-  await user.type(campo('Objetivo *'), 'Correr 10K');
+  await user.type(campo('Peso'), '301');
+  await user.type(campo('Altura'), '170');
+  await user.type(campo('Objetivo'), 'Correr 10K');
   await escolher(/nível de experiência/i, 'Intermediário');
   await user.click(dialogo().getByRole('button', { name: 'Terça' }));
   await escolher(/dia do treino longo/i, 'Terça');
@@ -112,14 +113,14 @@ describe('CoachAthletesPage — recusa ao salvar atleta', () => {
     vi.mocked(AtletasService.atualizarAtleta).mockRejectedValue(erro);
     const user = userEvent.setup();
     await abrirEdicao(user);
-    await trocar(user, 'Peso *', '301');
-    await trocar(user, 'Altura *', '99');
+    await trocar(user, 'Peso', '301');
+    await trocar(user, 'Altura', '99');
     await salvarEdicao(user);
 
     expect(await dialogo().findByRole('alert')).toHaveTextContent(esperado);
     expect(screen.queryByText(/Generic Error/)).not.toBeInTheDocument();
-    expect(campo('Peso *')).toHaveValue('301');
-    expect(campo('Altura *')).toHaveValue('99');
+    expect(campo('Peso')).toHaveValue('301');
+    expect(campo('Altura')).toHaveValue('99');
     expect(AtletasService.atualizarAtleta).toHaveBeenCalledWith('a1', expect.objectContaining({ pesoKg: 301, alturaCm: 99 }));
   });
 
