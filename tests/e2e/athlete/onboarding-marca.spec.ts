@@ -34,13 +34,13 @@ test.describe('Atleta — marca do relógio no onboarding', () => {
 
     await page.goto('/#/athlete/onboarding')
 
-    // Passos 1–3: você, rotina, saúde (pulada).
-    await page.getByRole('radio', { name: 'Avançado' }).click()
+    // Passos 1–3: você, rotina, saúde (sem lesão).
     await page.getByRole('radio', { name: 'Melhorar meu tempo' }).click()
     await page.getByRole('button', { name: 'Avançar' }).click()
     await page.getByRole('checkbox', { name: 'Terça' }).click()
     await page.getByRole('button', { name: 'Avançar' }).click()
-    await page.getByRole('button', { name: 'Pular' }).click()
+    await page.getByRole('radio', { name: 'Não', exact: true }).click()
+    await page.getByRole('button', { name: 'Avançar' }).click()
 
     await expect(page.getByRole('radio', { name: 'Garmin' })).toBeVisible()
     const marcas = await page.getByRole('radio').evaluateAll(
@@ -53,6 +53,6 @@ test.describe('Atleta — marca do relógio no onboarding', () => {
     await page.getByRole('button', { name: 'Avançar' }).click()
 
     await expect(page.getByText(/você já tem uma prova em vista/i)).toBeVisible()
-    expect(corpoDoRascunho).toMatchObject({ dispositivoMarca: 'AMAZFIT', nivelExperiencia: 'AVANCADO', diasDisponiveis: ['TERCA'] })
+    expect(corpoDoRascunho).toMatchObject({ dispositivoMarca: 'AMAZFIT', temLesao: false, diasDisponiveis: ['TERCA'] })
   })
 })

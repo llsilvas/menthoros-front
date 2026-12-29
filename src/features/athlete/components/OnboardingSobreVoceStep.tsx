@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { Box, TextField } from '@mui/material';
 import type { OnboardingDraftInput } from '../../../types/Onboarding';
 import { OBJETIVO_PRESETS } from '../../../types/Onboarding';
-import { NIVEL_EXPERIENCIA_LABELS } from '../../../types/Atleta';
-import type { nivelExperiencia } from '../../../types/Atleta';
 import { onboardingInputSx } from './onboardingFormStyles';
 import { OnboardingSectionLabel } from './OnboardingSectionLabel';
 import { OnboardingChipGroup } from './OnboardingChipGroup';
-
-const NIVEIS = Object.keys(NIVEL_EXPERIENCIA_LABELS) as nivelExperiencia[];
 
 const OUTRO = 'OUTRO' as const;
 type ObjetivoOpcao = (typeof OBJETIVO_PRESETS)[number] | typeof OUTRO;
@@ -17,8 +13,6 @@ const OBJETIVO_LABELS: Record<ObjetivoOpcao, string> = {
     ...Object.fromEntries(OBJETIVO_PRESETS.map((p) => [p, p])) as Record<(typeof OBJETIVO_PRESETS)[number], string>,
     [OUTRO]: 'Outro',
 };
-
-const NIVEL_HINT = 'Iniciante: começando agora ou correndo há menos de um ano.';
 
 export interface OnboardingSobreVoceStepProps {
     draft: OnboardingDraftInput;
@@ -30,7 +24,7 @@ function ehPreset(objetivo: string | undefined): objetivo is (typeof OBJETIVO_PR
 }
 
 /**
- * Passo 1 — "Você": nível de experiência e objetivo. O onboarding abria perguntando marca de
+ * Passo 1 — "Você": objetivo (o nível é decisão do treinador). O onboarding abria perguntando marca de
  * relógio e "canal de integração"; o atleta falar de si primeiro é o que dá sentido ao resto.
  *
  * O objetivo vira chips prontos: redigir num campo vazio ("Qual é o seu objetivo?") travava o
@@ -55,15 +49,6 @@ export function OnboardingSobreVoceStep({ draft, onChange }: OnboardingSobreVoce
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <OnboardingChipGroup
-                label="Há quanto tempo você corre?"
-                hint={NIVEL_HINT}
-                options={NIVEIS}
-                labels={NIVEL_EXPERIENCIA_LABELS}
-                selected={draft.nivelExperiencia}
-                onSelect={(v) => onChange({ nivelExperiencia: v })}
-            />
-
             <OnboardingChipGroup
                 label="O que você quer com o treino?"
                 hint="É o que orienta o seu plano. Dá para mudar depois."

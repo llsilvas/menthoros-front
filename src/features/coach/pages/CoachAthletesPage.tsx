@@ -31,6 +31,7 @@ import {
   Speed as SpeedIcon,
   EventBusy as EventBusyIcon,
   AutoAwesome as AutoAwesomeIcon,
+  HowToReg as HowToRegIcon,
 } from '@mui/icons-material';
 import {
   DataGrid,
@@ -53,6 +54,8 @@ import type { Atleta, CreateAtleta, UpdateAtleta } from '../../../types/Atleta';
 import { content, primary, surface, semantic, glassSx } from '../../../theme/tokens';
 import { elevation } from '../../../shared/design-tokens';
 import { AthleteNameCell } from '../components/AthleteNameCell';
+import { LiberarTreinoDialog } from '../components/LiberarTreinoDialog';
+import { buildRegistrationNotice, podeLiberarParaTreino } from '../adapters/cadastroAdapters';
 import { AthleteZonesDialogHost } from '../components/AthleteZonesDialogHost';
 import { useRegisterPlanGenerationReload } from '../context/planGenerationContext';
 import { PhaseIndicator } from '../../../shared/components/PhaseIndicator';
@@ -91,6 +94,8 @@ interface AthleteRow {
   nextDueDate?: string;
   billingStatus?: AthleteBillingStatus;
   hasPendingSuggestion: boolean;
+  registrationNotice?: string;
+  canRelease: boolean;
 }
 
 type ViewKey = 'all' | 'at-risk' | 'taper';
@@ -182,7 +187,7 @@ function BulkBar({ count }: { count: number }) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 /** Ação por-atleta acionada pelo menu da grade. */
-type RosterActionType = 'plano' | 'projecao' | 'strava' | 'zonas' | 'atleta-new' | 'atleta-edit' | 'atleta-delete' | 'atleta-convite';
+type RosterActionType = 'plano' | 'projecao' | 'strava' | 'zonas' | 'atleta-new' | 'atleta-edit' | 'atleta-delete' | 'atleta-convite' | 'atleta-liberar';
 
 export default function CoachAthletesPage() {
   const navigate = useNavigate();
@@ -315,6 +320,8 @@ export default function CoachAthletesPage() {
         nextDueDate: a.nextDueDate,
         billingStatus: a.billingStatus,
         hasPendingSuggestion: a.hasPendingSuggestion,
+        registrationNotice: buildRegistrationNotice(a),
+        canRelease: podeLiberarParaTreino(a),
       })),
     [roster],
   );
@@ -362,7 +369,7 @@ export default function CoachAthletesPage() {
       flex: 1.8,
       minWidth: 160,
       renderCell: ({ row }) => (
-        <AthleteNameCell id={row.id} name={row.name} hasPendingSuggestion={row.hasPendingSuggestion} />
+        <AthleteNameCell id={row.id} name={row.name} hasPendingSuggestion={row.hasPendingSuggestion} registrationNotice={row.registrationNotice} />
       ),
     },
     {
@@ -536,6 +543,9 @@ export default function CoachAthletesPage() {
           <GridActionsCellItem key="zonas" icon={<SpeedIcon />} label="Zonas" showInMenu onClick={open('zonas')} />,
           <GridActionsCellItem key="editar" icon={<EditIcon />} label="Editar" showInMenu onClick={() => { void abrirEdicaoAtleta(target.atletaId, target.nome); }} />,
           <GridActionsCellItem key="convite" icon={<MailOutlineIcon />} label="Enviar convite" showInMenu onClick={open('atleta-convite')} />,
+          ...(params.row.canRelease
+            ? [<GridActionsCellItem key="liberar" icon={<HowToRegIcon />} label="Liberar para treino" showInMenu onClick={open('atleta-liberar')} />]
+            : []),
           <GridActionsCellItem key="excluir" icon={<DeleteIcon />} label="Excluir" showInMenu onClick={open('atleta-delete')} />,
         ];
       },
@@ -827,6 +837,18 @@ export default function CoachAthletesPage() {
             onClose={closeAction}
             onSalvo={() => setAvisoAcao(`Zonas de ${actionTarget.nome} atualizadas.`)}
           />
+          {action === 'atleta-liberar' && (
+            <LiberarTreinoDialog
+              atletaId={actionTarget.atletaId}
+              nome={actionTarget.nome}
+              onClose={closeAction}
+              onLiberado={() => {
+                setAvisoAcao(`${actionTarget.nome} liberado para treino.`);
+                closeAction();
+                void fetchRoster();
+              }}
+            />
+          )}
           <ConfirmDialog
             open={action === 'atleta-convite'}
             title="Enviar convite"

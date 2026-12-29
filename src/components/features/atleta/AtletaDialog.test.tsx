@@ -36,11 +36,12 @@ async function escolher(user: User, campo: RegExp, opcao: string) {
 
 async function preencherCadastroCompleto(user: User) {
   await user.type(screen.getByLabelText('Nome *'), 'Ana Silva');
-  await user.type(screen.getByLabelText('Data de nascimento *'), '1993-05-15');
+  await user.type(screen.getByLabelText('E-mail *'), 'ana@exemplo.com');
+  await user.type(screen.getByLabelText('Data de nascimento'), '1993-05-15');
   await escolher(user, /sexo/i, 'Feminino');
-  await user.type(screen.getByLabelText('Peso *'), '70');
-  await user.type(screen.getByLabelText('Altura *'), '170');
-  await user.type(screen.getByLabelText('Objetivo *'), 'Correr 10K');
+  await user.type(screen.getByLabelText('Peso'), '70');
+  await user.type(screen.getByLabelText('Altura'), '170');
+  await user.type(screen.getByLabelText('Objetivo'), 'Correr 10K');
   await escolher(user, /nível de experiência/i, 'Intermediário');
   await user.click(chip('Terça'));
   await escolher(user, /dia do treino longo/i, 'Terça');
@@ -74,7 +75,7 @@ describe('AtletaDialog', () => {
     it('abre com a data cadastrada preenchida', () => {
       render(<AtletaDialog open onClose={vi.fn()} onSave={vi.fn()} atleta={atletaCadastrado()} />);
 
-      expect(screen.getByLabelText('Data de nascimento *')).toHaveValue('1993-05-15');
+      expect(screen.getByLabelText('Data de nascimento')).toHaveValue('1993-05-15');
     });
 
     it('editar só o objetivo e salvar não reenvia a data', async () => {
@@ -82,7 +83,7 @@ describe('AtletaDialog', () => {
       const user = userEvent.setup();
       render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
 
-      const objetivo = screen.getByLabelText('Objetivo *');
+      const objetivo = screen.getByLabelText('Objetivo');
       await user.clear(objetivo);
       await user.type(objetivo, 'Meia maratona');
       await user.click(salvar());
@@ -90,47 +91,111 @@ describe('AtletaDialog', () => {
       expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva', objetivo: 'Meia maratona' });
     });
 
-    it('atleta legado sem data abre vazio e bloqueia o salvamento', async () => {
+    it('atleta sem data abre vazio e salva sem exigir a data', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
       const user = userEvent.setup();
-      const legado = atletaCadastrado({ dataNascimento: undefined as unknown as string });
-      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={legado} />);
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado({ dataNascimento: undefined })} />);
 
-      expect(screen.getByLabelText('Data de nascimento *')).toHaveValue('');
+      expect(screen.getByLabelText('Data de nascimento')).toHaveValue('');
       await user.click(salvar());
 
-      expect(await screen.findByText('Data de nascimento é obrigatória')).toBeInTheDocument();
-      expect(onSave).not.toHaveBeenCalled();
+      expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva' });
     });
   });
 
-  describe('cadastro — campos de escolha sem default', () => {
-    it('abre com sexo, nível, longão, peso e altura vazios', () => {
-      render(<AtletaDialog open onClose={vi.fn()} onSave={vi.fn()} />);
-
-      expect(valorSelect('sexo')).toBe('');
-      expect(valorSelect('nivelExperiencia')).toBe('');
-      expect(valorSelect('diaPreferidoLongo')).toBe('');
-      expect(screen.getByLabelText('Peso *')).toHaveValue('');
-      expect(screen.getByLabelText('Altura *')).toHaveValue('');
-    });
-
-    it('salvar sem escolher mostra erro em cada campo e não chama onSave', async () => {
+  describe('cadastro mínimo', () => {
+    it('criação com nome e e-mail envia só isso, iniciante e sem lesão', async () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
       const user = userEvent.setup();
       render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
 
       await user.type(screen.getByLabelText('Nome *'), 'Ana Silva');
-      await user.type(screen.getByLabelText('Data de nascimento *'), '1993-05-15');
-      await user.type(screen.getByLabelText('Objetivo *'), 'Correr 10K');
+      await user.type(screen.getByLabelText('E-mail *'), 'ana@exemplo.com');
       await user.click(salvar());
 
-      expect(await screen.findByText('Escolha o sexo')).toBeInTheDocument();
-      expect(screen.getByText('Escolha o nível de experiência')).toBeInTheDocument();
-      expect(screen.getByText('Escolha o dia do treino longo')).toBeInTheDocument();
-      expect(screen.getByText('Informe o peso')).toBeInTheDocument();
-      expect(screen.getByText('Informe a altura')).toBeInTheDocument();
+      expect(onSave.mock.calls[0][0]).toStrictEqual({
+        nome: 'Ana Silva', email: 'ana@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false,
+      });
+    });
+
+    it('texto só com espaços e descrição de lesão escondida não vão no payload', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
+
+      await user.type(screen.getByLabelText('Nome *'), 'Ana Silva');
+      await user.type(screen.getByLabelText('E-mail *'), 'ana@exemplo.com');
+      await user.type(screen.getByLabelText('Objetivo'), '   ');
+      const lesao = screen.getByRole('checkbox', { name: /les/i });
+      await user.click(lesao);
+      await user.type(screen.getByRole('textbox', { name: /descrição da lesão/i }), 'joelho');
+      await user.click(lesao);
+      await user.click(salvar());
+
+      expect(onSave.mock.calls[0][0]).toStrictEqual({
+        nome: 'Ana Silva', email: 'ana@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false,
+      });
+    });
+
+    it('criação sem nome nem e-mail bloqueia', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
+
+      await user.click(salvar());
+
+      expect(await screen.findByText('Nome é obrigatório')).toBeInTheDocument();
+      expect(screen.getByText('E-mail é obrigatório')).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('edição de atleta mínimo leva só o campo alterado e o nome', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      const minimo: Atleta = { id: 'a1', nome: 'Ana Silva', nivelExperiencia: 'INICIANTE', temLesao: false };
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={minimo} />);
+
+      await user.type(screen.getByLabelText('Objetivo'), 'Correr 10K');
+      await user.click(salvar());
+
+      expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva', objetivo: 'Correr 10K' });
+    });
+
+    it('edição não apaga em silêncio um campo já preenchido', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
+
+      await user.clear(screen.getByLabelText('Peso'));
+      await user.click(salvar());
+
+      expect(await screen.findByText('Informe o peso')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('edição trocando um campo por espaços bloqueia', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
+
+      await user.clear(screen.getByLabelText('Objetivo'));
+      await user.type(screen.getByLabelText('Objetivo'), '   ');
+      await user.click(salvar());
+
+      expect(await screen.findByText('Objetivo é obrigatório')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('marcar a lesão na edição leva a descrição já gravada', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      const comDescricao = atletaCadastrado({ descricaoLesao: 'joelho' });
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={comDescricao} />);
+
+      await user.click(screen.getByRole('checkbox', { name: /les/i }));
+      await user.click(salvar());
+
+      expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva', temLesao: true, descricaoLesao: 'joelho' });
     });
 
     it('edição abre com as escolhas do cadastro', () => {
@@ -139,7 +204,7 @@ describe('AtletaDialog', () => {
       expect(screen.getByRole('combobox', { name: /sexo/i })).toHaveTextContent('Feminino');
       expect(screen.getByRole('combobox', { name: /nível de experiência/i })).toHaveTextContent('Avançado');
       expect(screen.getByRole('combobox', { name: /dia do treino longo/i })).toHaveTextContent('Quarta');
-      expect(screen.getByLabelText('Peso *')).toHaveValue('70');
+      expect(screen.getByLabelText('Peso')).toHaveValue('70');
     });
   });
 
@@ -150,8 +215,8 @@ describe('AtletaDialog', () => {
       render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
 
       await preencherCadastroCompleto(user);
-      await user.clear(screen.getByLabelText('Peso *'));
-      await user.type(screen.getByLabelText('Peso *'), '72,5');
+      await user.clear(screen.getByLabelText('Peso'));
+      await user.type(screen.getByLabelText('Peso'), '72,5');
       await user.click(salvar());
 
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ pesoKg: 72.5, alturaCm: 170 }));
@@ -163,8 +228,8 @@ describe('AtletaDialog', () => {
       render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} />);
 
       await preencherCadastroCompleto(user);
-      await user.clear(screen.getByLabelText('Peso *'));
-      await user.type(screen.getByLabelText('Peso *'), '0');
+      await user.clear(screen.getByLabelText('Peso'));
+      await user.type(screen.getByLabelText('Peso'), '0');
       await user.click(salvar());
 
       expect(await screen.findByText('Informe o peso')).toBeInTheDocument();
@@ -200,11 +265,13 @@ describe('AtletaDialog', () => {
       expect(valorSelect('diaPreferidoLongo')).toBe('');
     });
 
-    it('sem dia marcado bloqueia o salvamento, mesmo com longão legado', async () => {
-      const onSave = vi.fn().mockResolvedValue(undefined);
+    it('desmarcar todos os dias de quem já tinha bloqueia', async () => {
+      const onSave = vi.fn();
       const user = userEvent.setup();
-      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado({ diasDisponiveis: [], diaPreferidoLongo: 'DOMINGO' })} />);
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
 
+      await user.click(chip('Segunda'));
+      await user.click(chip('Quarta'));
       await user.click(salvar());
 
       expect(await screen.findByText('Marque ao menos um dia')).toBeInTheDocument();
@@ -273,12 +340,12 @@ describe('AtletaDialog', () => {
       const user = userEvent.setup();
       render(<AtletaDialog open onClose={onClose} onSave={vi.fn().mockRejectedValue(erro)} atleta={atletaCadastrado()} />);
 
-      await user.clear(screen.getByLabelText('Objetivo *'));
-      await user.type(screen.getByLabelText('Objetivo *'), 'Meia maratona');
+      await user.clear(screen.getByLabelText('Objetivo'));
+      await user.type(screen.getByLabelText('Objetivo'), 'Meia maratona');
       await user.click(salvar());
 
       expect(await screen.findByRole('alert')).toHaveTextContent(esperado);
-      expect(screen.getByLabelText('Objetivo *')).toHaveValue('Meia maratona');
+      expect(screen.getByLabelText('Objetivo')).toHaveValue('Meia maratona');
       expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -304,7 +371,7 @@ describe('AtletaDialog', () => {
       await user.click(salvar());
       expect(await screen.findByRole('alert')).toHaveTextContent(CONFLICT_MESSAGE);
 
-      await user.type(screen.getByLabelText('Objetivo *'), ' sub 50');
+      await user.type(screen.getByLabelText('Objetivo'), ' sub 50');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
       await user.click(salvar());
