@@ -20,6 +20,9 @@ const pular = vi.fn();
 const concluir = vi.fn();
 const declararParcial = vi.fn();
 const enviarFeedback = vi.fn();
+const confirmProposal = vi.fn();
+const dismissProposal = vi.fn();
+const markProposalShown = vi.fn();
 
 const TREINO: TreinoHoje = {
   hoje: '2026-08-27',
@@ -41,6 +44,7 @@ function mock(extra: Partial<ReturnType<typeof useTodayWorkout>> = {}) {
     treino: TREINO, loading: false, error: null, fetchTreino, pular, pulando: false, pularError: null,
     concluir, concluindo: false, concluirError: null,
     declararParcial, declarandoParcial: false, parcialError: null,
+    confirmProposal, dismissProposal, answeringProposal: false, proposalError: null, markProposalShown,
     ...extra,
   });
   vi.mocked(useAthleteFeedback).mockReturnValue({ enviar: enviarFeedback, enviando: false, error: null });
@@ -248,5 +252,54 @@ describe('AthleteWorkoutPage', () => {
     mock({ treino: null, loading: true });
     renderPage();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  describe('proposta de parcial', () => {
+    const COM_PROPOSTA: TreinoHoje = {
+      ...TREINO, duracaoMin: 55, etapas: [TREINO.etapas![0]],
+      partialProposal: { activityId: 'a1', fraction: 0.611, doneDurationMin: 34 },
+    };
+
+    it('mostra o que o relógio registrou e avisa a exibição, mantendo as ações (A1)', () => {
+      mock({ treino: COM_PROPOSTA });
+      renderPage();
+      expect(screen.getByText('Seu relógio registrou 34 de 55 min (61%)')).toBeInTheDocument();
+      expect(markProposalShown).toHaveBeenCalledWith('t1');
+      expect(screen.getByRole('button', { name: /concluí o treino/i })).toBeInTheDocument();
+    });
+
+    it('confirmar envia o planejado, a atividade e a fração exibida (A2)', async () => {
+      mock({ treino: COM_PROPOSTA });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /^confirmar$/i }));
+      expect(confirmProposal).toHaveBeenCalledWith('t1', 'a1', 0.611);
+    });
+
+    it('recusar envia só o planejado (A3)', async () => {
+      mock({ treino: COM_PROPOSTA });
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /não registrar como parcial/i }));
+      expect(dismissProposal).toHaveBeenCalledWith('t1');
+    });
+
+    it('com a resposta em andamento, as outras ações ficam travadas', () => {
+      mock({ treino: COM_PROPOSTA, answeringProposal: true });
+      renderPage();
+      expect(screen.getByRole('button', { name: /concluí o treino/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /não vou conseguir hoje/i })).toBeDisabled();
+    });
+
+    it('o erro aparece mesmo quando a recarga volta sem treino hoje', () => {
+      mock({ treino: null, proposalError: new Error('A proposta não vale mais') });
+      renderPage();
+      expect(screen.getByText('A proposta não vale mais')).toBeInTheDocument();
+    });
+
+    it('sem proposta não há cartão; o erro da ação aparece', () => {
+      mock({ proposalError: new Error('O treino mudou. Confira e tente de novo.') });
+      renderPage();
+      expect(screen.queryByTestId('partial-proposal')).toBeNull();
+      expect(screen.getByText('O treino mudou. Confira e tente de novo.')).toBeInTheDocument();
+    });
   });
 });

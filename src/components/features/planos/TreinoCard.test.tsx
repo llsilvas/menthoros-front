@@ -259,3 +259,24 @@ describe('TreinoCard — treino da prova travado', () => {
         expect(screen.getByLabelText('Treino da prova — edite a prova no perfil do atleta')).toBeInTheDocument();
     });
 });
+
+describe('TreinoCard — parcial', () => {
+    const parcial = {
+        ...treinoRealizado(),
+        statusTreino: { value: 'PARCIAL', label: 'Parcial' },
+        treinoRealizadoId: undefined,
+        editable: false,
+        editRejection: 'NOT_PENDING',
+    } as TreinoPlanejado;
+
+    it('mostra "Feito em parte" e o cadeado, sem perder as ações de hoje', () => {
+        render(<TreinoCard treino={parcial} onDetalhes={vi.fn()} onMarcarRealizado={vi.fn()} onMarcarPerdido={vi.fn()} />);
+
+        expect(screen.getByText('Feito em parte')).toBeInTheDocument();
+        expect(screen.queryByText('Pendente')).not.toBeInTheDocument();
+        expect(screen.getByTestId('TimelapseIcon')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Treino feito em parte — não editável' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /realizado/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /perdido/i })).toBeInTheDocument();
+    });
+});

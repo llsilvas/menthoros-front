@@ -1,5 +1,5 @@
 
-import type { Atleta, CreateAtleta } from '../../types/Atleta';
+import type { Atleta, CreateAtleta, UpdateAtleta } from '../../types/Atleta';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -35,7 +35,7 @@ export class AtletasService {
      */
     public static atualizarAtleta(
         id: string,
-        requestBody: CreateAtleta,
+        requestBody: UpdateAtleta,
     ): CancelablePromise<Atleta> {
         return __request(OpenAPI, {
             method: 'PUT',
@@ -158,6 +158,29 @@ export class AtletasService {
                 403: 'Acesso negado',
                 404: 'Atleta não encontrado',
                 422: 'Atleta sem e-mail ou assessoria sem organização no Keycloak',
+            },
+        });
+    }
+
+    /**
+     * Libera para treino um atleta com cadastro pendente, informando se há lesão.
+     *
+     * @throws ApiError 422 quando faltam campos do cadastro
+     */
+    public static liberarParaTreino(
+        atletaId: string,
+        requestBody: { temLesao: boolean; descricaoLesao?: string },
+    ): CancelablePromise<void> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/{id}/release',
+            path: { id: atletaId },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                403: 'Acesso negado',
+                404: 'Atleta inativo',
+                422: 'Campos do cadastro faltando',
             },
         });
     }

@@ -80,7 +80,7 @@ test.describe('Atleta — edição com data de nascimento', () => {
     await autenticarComPkce(page, { roles: ['TECNICO'] })
   })
 
-  test('abre com a data carregada e salva sem redigitá-la', async ({ page }) => {
+  test('abre com a data carregada e não a reenvia ao salvar outro campo', async ({ page }) => {
     let corpoPut: Record<string, unknown> | null = null
     await page.route(ATLETA_API, async (route) => {
       if (route.request().method() === 'PUT') {
@@ -93,22 +93,22 @@ test.describe('Atleta — edição com data de nascimento', () => {
 
     await abrirEdicao(page)
 
-    await expect(page.getByLabel('Data de nascimento *')).toHaveValue(DATA_NASCIMENTO)
+    await expect(page.getByLabel('Data de nascimento')).toHaveValue(DATA_NASCIMENTO)
 
-    const objetivo = page.getByLabel('Objetivo *')
+    const objetivo = page.getByLabel('Objetivo')
     await objetivo.fill('Meia maratona')
     await page.getByRole('button', { name: 'Salvar alterações' }).click()
 
     await expect.poll(() => corpoPut).not.toBeNull()
-    expect(corpoPut).toMatchObject({ dataNascimento: DATA_NASCIMENTO, objetivo: 'Meia maratona' })
+    expect(corpoPut).toEqual({ nome: atletaCadastrado().nome, objetivo: 'Meia maratona' })
     await expect(page.getByText('Data de nascimento é obrigatória')).toHaveCount(0)
   })
 
-  test('atleta legado sem data abre vazio e exige o preenchimento', async ({ page }) => {
-    let putFeito = false
+  test('atleta sem data abre vazio e salva sem exigir a data', async ({ page }) => {
+    let corpoPut: Record<string, unknown> | null = null
     await page.route(ATLETA_API, async (route) => {
       if (route.request().method() === 'PUT') {
-        putFeito = true
+        corpoPut = route.request().postDataJSON()
         await route.fulfill({ json: atletaCadastrado() })
         return
       }
@@ -117,11 +117,10 @@ test.describe('Atleta — edição com data de nascimento', () => {
 
     await abrirEdicao(page)
 
-    await expect(page.getByLabel('Data de nascimento *')).toHaveValue('')
+    await expect(page.getByLabel('Data de nascimento')).toHaveValue('')
     await page.getByRole('button', { name: 'Salvar alterações' }).click()
 
-    await expect(page.getByText('Data de nascimento é obrigatória')).toBeVisible()
-    expect(putFeito).toBe(false)
+    await expect.poll(() => corpoPut).toEqual({ nome: ATLETA_NOME })
   })
 
   test('cadastro novo pelos chips e selects, peso com vírgula, e o atleta aparece na lista', async ({ page }) => {
@@ -146,6 +145,7 @@ test.describe('Atleta — edição com data de nascimento', () => {
     await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
 
     await page.getByLabel('Nome').fill('Carla Souza')
+    await page.getByLabel('E-mail').fill('carla@teste.dev')
     await page.getByLabel('Data de nascimento').fill('1993-05-15')
     await page.getByLabel('Sexo').click()
     await page.getByRole('option', { name: 'Feminino' }).click()

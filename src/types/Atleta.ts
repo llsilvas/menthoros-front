@@ -3,14 +3,14 @@ export interface Atleta {
     nome:string;
     /** Usado pelo convite de acesso; pode estar ausente em atletas cadastrados antes do campo existir. */
     email?:string;
-    dataNascimento: string;
-    sexo: Sexo;
-    pesoKg:number;
-    alturaCm:number;
-    objetivo:string;
+    dataNascimento?: string;
+    sexo?: Sexo;
+    pesoKg?:number;
+    alturaCm?:number;
+    objetivo?:string;
     nivelExperiencia: nivelExperiencia;
-    diasDisponiveis: diaSemana[];
-    diaPreferidoLongo: diaSemana;
+    diasDisponiveis?: diaSemana[];
+    diaPreferidoLongo?: diaSemana;
     temLesao:boolean;
     descricaoLesao?:string;
     /** Próximo vencimento (menor mensalidade em aberto, ou o próximo calculado); ausente junto com billingStatus. */
@@ -21,26 +21,21 @@ export interface Atleta {
 
 export interface CreateAtleta {
     nome:string;
-    /**
-     * Opcional para criar, **obrigatório para convidar**: `gerarConvite` recusa atleta sem e-mail.
-     * Sem este campo no formulário, o convite de acesso era inalcançável pela interface.
-     */
-    email?:string;
-    dataNascimento: string;
-    sexo: Sexo;
-    pesoKg:number;
-    alturaCm:number;
-    objetivo:string;
-    nivelExperiencia: nivelExperiencia;
-    diasDisponiveis: diaSemana[];
-    diaPreferidoLongo: diaSemana;
+    email:string;
+    dataNascimento?: string;
+    sexo?: Sexo;
+    pesoKg?:number;
+    alturaCm?:number;
+    objetivo?:string;
+    nivelExperiencia?: nivelExperiencia;
+    diasDisponiveis?: diaSemana[];
+    diaPreferidoLongo?: diaSemana;
     temLesao:boolean;
     descricaoLesao?:string;
 }
 
-export interface UpdateAtleta  extends Partial<CreateAtleta> {
-    id:string;
-}
+/** Edição parcial: o PUT preserva o que não for enviado. */
+export type UpdateAtleta = Partial<CreateAtleta> & { nome: string };
 
 export interface CrudState {
   atletas: Atleta[];

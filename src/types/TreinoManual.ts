@@ -97,4 +97,17 @@ export interface TreinoRealizadoDto {
     etapasRealizadas?: EtapaRealizadaDetalhe[];
     /** Tempo em cada zona de FC; ausente sem amostras de FC ou sem zonas confiáveis. */
     tempoEmZonas?: TempoEmZonasDto;
+    /**
+     * Vínculo com o treino planejado; só `GET /me/treinos` preenche. Ausente = não mostrar nada
+     * (fix-athlete-activity-link-visibility, D6).
+     */
+    planLink?: PlanLinkDto;
+}
+
+export interface PlanLinkDto {
+    state: 'LINKED' | 'UNLINKED';
+    /** Só em LINKED. ISO: YYYY-MM-DD */
+    plannedDate?: string;
+    /** Só em LINKED. */
+    plannedType?: TipoTreino;
 }

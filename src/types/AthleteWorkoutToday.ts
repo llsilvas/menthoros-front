@@ -38,6 +38,16 @@ export interface TreinoHoje {
   fracaoExecucao?: number;
   /** Realizado vinculado ao planejado; é para ele que vai o relato ("Como foi?"). */
   treinoRealizadoId?: string;
+  /** Proposta de parcial a partir da atividade importada de hoje; ausente quando não há. */
+  partialProposal?: PartialProposal;
+}
+
+export interface PartialProposal {
+  activityId: string;
+  /** Duração feita ÷ prescrita. */
+  fraction: number;
+  doneDurationMin: number;
+  distanceKm?: number;
 }
 
 /** Corpo de `POST /me/treinos/hoje/parcial`: etapas quando o treino tem etapas; senão, minutos. */

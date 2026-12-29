@@ -117,6 +117,24 @@ test.describe('Atleta — Ciclo do treino (modo treino)', () => {
     await expect(page.getByRole('button', { name: /concluí o treino/i })).toHaveCount(0)
   })
 
+  test('proposta de parcial pelo relógio: confirmar leva a "Feito em parte"', async ({ page }) => {
+    let corpo: unknown = null
+    await page.route('**/api/v1/atletas/me/treinos/hoje/partial-proposal/shown', (route) => route.fulfill(json(TREINO_HOJE)))
+    await page.route('**/api/v1/atletas/me/treinos/hoje/partial-proposal/confirm', (route) => {
+      corpo = route.request().postDataJSON()
+      return route.fulfill(json({ ...TREINO_HOJE, statusTreino: 'PARCIAL', fracaoExecucao: 0.6 }))
+    })
+    await page.route('**/api/v1/atletas/me/treinos/hoje', (route) =>
+      route.fulfill(json({ ...TREINO_HOJE, partialProposal: { activityId: 'a1', fraction: 0.6, doneDurationMin: 30 } })))
+    await page.goto(URL)
+
+    await expect(page.getByText('Seu relógio registrou 30 de 50 min (60%)')).toBeVisible()
+    await page.getByRole('button', { name: /^confirmar$/i }).click()
+
+    await expect(page.getByText(/feito em parte/i)).toBeVisible()
+    expect(corpo).toEqual({ plannedWorkoutId: 'treino-1', activityId: 'a1', fraction: 0.6 })
+  })
+
   test('conclusão recusada mostra a mensagem do backend', async ({ page }) => {
     await page.route('**/api/v1/atletas/me/treinos/hoje/concluir', (route) =>
       route.fulfill(json({ status: 422, error: 'Unprocessable Entity', message: 'Treino marcado como não feito' }, 422)))

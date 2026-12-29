@@ -62,11 +62,12 @@ async function preencherCriacao(user: User) {
     await user.click(screen.getByRole('option', { name: opcao }));
   };
   await user.type(d.getByLabelText('Nome *'), 'Carla Souza');
-  await user.type(d.getByLabelText('Data de nascimento *'), '1993-05-15');
+  await user.type(d.getByLabelText('E-mail *'), 'carla@exemplo.com');
+  await user.type(d.getByLabelText('Data de nascimento'), '1993-05-15');
   await escolher(/sexo/i, 'Feminino');
-  await user.type(d.getByLabelText('Peso *'), '70');
-  await user.type(d.getByLabelText('Altura *'), '170');
-  await user.type(d.getByLabelText('Objetivo *'), 'Correr 10K');
+  await user.type(d.getByLabelText('Peso'), '70');
+  await user.type(d.getByLabelText('Altura'), '170');
+  await user.type(d.getByLabelText('Objetivo'), 'Correr 10K');
   await escolher(/nível de experiência/i, 'Intermediário');
   await user.click(d.getByRole('button', { name: 'Terça' }));
   await escolher(/dia do treino longo/i, 'Terça');
@@ -97,16 +98,6 @@ describe('AtletasList — recusa ao salvar', () => {
     await salvarEdicao(user);
 
     await esperarRecusaNoDialogo(esperado, 'Ana Souza');
-  });
-
-  it('edição, falha no GET anterior ao PUT: diálogo aberto com a mensagem', async () => {
-    vi.mocked(AtletasService.buscarAtletaPorId).mockRejectedValue(conflito);
-    const user = userEvent.setup();
-    await abrirEdicao(user);
-    await salvarEdicao(user);
-
-    await esperarRecusaNoDialogo(CONFLICT_MESSAGE, 'Ana Souza');
-    expect(AtletasService.atualizarAtleta).not.toHaveBeenCalled();
   });
 
   it('criação, 409: mostra a mensagem do servidor, não "Atleta já existe"', async () => {
@@ -157,5 +148,17 @@ describe('AtletasList — recusa ao salvar', () => {
 
     await esperarFechar();
     expect(screen.getByRole('alert')).toHaveTextContent('Falha ao listar');
+  });
+});
+
+describe('AtletasList — atleta só com nome e e-mail', () => {
+  it('lista o atleta mínimo sem dias nem objetivo', async () => {
+    vi.mocked(AtletasService.listarAtletas).mockResolvedValue([
+      { id: 'm1', nome: 'Mina Costa', email: 'mina@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false },
+    ]);
+    render(<AtletasList />);
+
+    expect(await screen.findByText('Mina Costa')).toBeInTheDocument();
+    expect(screen.getByText('Sem rotina definida')).toBeInTheDocument();
   });
 });

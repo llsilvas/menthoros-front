@@ -155,7 +155,7 @@ export default function AthleteProgressPage() {
           </BlockState>
 
           {/* O bloco 4 nunca é "vazio" aqui: sem recordes ele mesmo diz "Ainda sem recordes" e ainda mostra a próxima prova. */}
-          <BlockState pergunta="O que já quebrei?" testId="progress-records"
+          <BlockState pergunta="Meus Recordes" testId="progress-records"
             error={recordesError} errorMessage="Não foi possível carregar seus recordes." onRetry={fetchRecordes}
             loading={recordesLoading && recordes.length === 0} empty={false} emptyMessage="">
             <RecordsBlock reading={records} provaConhecida={!provasLoading && !provasError} />

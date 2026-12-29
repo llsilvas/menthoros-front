@@ -27,6 +27,10 @@ export interface CoachAtletaResumo {
     lastActivity?: string;
     /** Volume realizado na semana atual (km). */
     weeklyVolume: number;
+    /** Campos do cadastro que faltam (nomes do backend; `onboarding` só para pendente). */
+    pendingFields?: string[];
+    /** Cadastro pendente: a geração de plano é recusada até completar. */
+    registrationBlocked?: boolean;
     /**
      * Percentual de aderência da semana atual + 3 anteriores (0–100), só treinos devidos
      * (fix-adherence-count-until-today); ausente sem treino devido na janela — nunca 0%. Mesma

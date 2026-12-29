@@ -1,12 +1,12 @@
 import { semantic, surface } from '../../../theme/tokens';
 
-export type EstadoExecucao = 'PENDENTE' | 'REALIZADO' | 'PERDIDO' | 'CANCELADO';
+export type EstadoExecucao = 'PENDENTE' | 'REALIZADO' | 'PARCIAL' | 'PERDIDO' | 'CANCELADO';
 
 export interface EstadoTreinoVisual {
     rotulo: string;
     /** Cor de destaque (borda/tinta do card); `null` = sem destaque (pendente, cancelado). */
     cor: string | null;
-    icone: 'realizado' | 'perdido' | 'pendente';
+    icone: 'realizado' | 'parcial' | 'perdido' | 'pendente';
 }
 
 /**
@@ -16,6 +16,7 @@ export interface EstadoTreinoVisual {
 export function estadoDeExecucao(status: EstadoExecucao | string | undefined): EstadoTreinoVisual {
     switch (status) {
         case 'REALIZADO': return { rotulo: 'Realizado', cor: semantic.success[500], icone: 'realizado' };
+        case 'PARCIAL':   return { rotulo: 'Feito em parte', cor: null,            icone: 'parcial' };
         case 'PERDIDO':   return { rotulo: 'Perdido',   cor: semantic.danger[500],  icone: 'perdido' };
         case 'CANCELADO': return { rotulo: 'Cancelado', cor: null,                   icone: 'perdido' };
         default:          return { rotulo: 'Pendente',  cor: null,                   icone: 'pendente' };

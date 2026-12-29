@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import AthleteOnboardingPage from './AthleteOnboardingPage';
 import { useOnboarding } from '../../../hooks/useOnboarding';
 import { simularLarguraDaTela } from '../../../test/matchMedia';
@@ -18,6 +18,7 @@ vi.mock('../../../hooks/useOnboarding');
 
 /** Rascunho com tudo que as quatro primeiras etapas exigem — para os testes que só olham a última. */
 const DRAFT_COMPLETO: OnboardingDraftInput = {
+    temLesao: false,
     nivelExperiencia: 'INTERMEDIARIO',
     objetivo: 'Completar minha primeira prova',
     diasDisponiveis: ['SEGUNDA'],
@@ -42,16 +43,6 @@ function mockUseOnboarding(overrides: Partial<ReturnType<typeof useOnboarding>> 
 
 function renderPage() {
     return render(<MemoryRouter><AthleteOnboardingPage /></MemoryRouter>);
-}
-
-function renderPageComoCoach(atletaId = 'atleta-1') {
-    return render(
-        <MemoryRouter initialEntries={[`/coach/athletes/${atletaId}/onboarding`]}>
-            <Routes>
-                <Route path="/coach/athletes/:atletaId/onboarding" element={<AthleteOnboardingPage />} />
-            </Routes>
-        </MemoryRouter>,
-    );
 }
 
 const avancar = () => screen.getByRole('button', { name: /avançar|pular/i });
@@ -85,12 +76,12 @@ describe('AthleteOnboardingPage', () => {
     });
 
     /** O onboarding abre pelo atleta, não pelo relógio: nível e objetivo vêm antes de marca e canal. */
-    it('a primeira etapa pergunta experiência e objetivo — relógio fica para depois', () => {
+    it('a primeira etapa pergunta o objetivo, não o nível — relógio fica para depois', () => {
         mockUseOnboarding();
         renderPage();
 
         // Por papel, não por texto: a pergunta também aparece na linha "Falta: …".
-        expect(screen.getByRole('radiogroup', { name: /há quanto tempo você corre/i })).toBeInTheDocument();
+        expect(screen.queryByRole('radiogroup', { name: /há quanto tempo você corre/i })).not.toBeInTheDocument();
         expect(screen.getByRole('radiogroup', { name: /o que você quer com o treino/i })).toBeInTheDocument();
         // "Relógio" existe como rótulo do Stepper; o que não pode estar aqui são as perguntas dele.
         expect(screen.queryByRole('radio', { name: 'Garmin' })).not.toBeInTheDocument();
@@ -98,18 +89,11 @@ describe('AthleteOnboardingPage', () => {
     });
 
     it('com a etapa incompleta, Avançar fica desabilitado e a tela diz o que falta', () => {
-        mockUseOnboarding({ draft: { nivelExperiencia: 'INICIANTE' } });
+        mockUseOnboarding();
         renderPage();
 
         expect(screen.getByRole('button', { name: /avançar/i })).toBeDisabled();
         expect(screen.getByTestId('onboarding-falta')).toHaveTextContent('Falta: seu objetivo.');
-    });
-
-    it('lista tudo que falta quando há mais de um campo pendente', () => {
-        mockUseOnboarding();
-        renderPage();
-
-        expect(screen.getByTestId('onboarding-falta')).toHaveTextContent('Falta: há quanto tempo você corre e seu objetivo.');
     });
 
     it('escolher um objetivo pronto grava o texto do chip em `objetivo`', async () => {
@@ -159,8 +143,8 @@ describe('AthleteOnboardingPage', () => {
         expect(screen.queryByLabelText(/volume/i)).not.toBeInTheDocument();
     });
 
-    it('a etapa de saúde, sem nada respondido, oferece "Pular"', async () => {
-        mockUseOnboarding({ draft: DRAFT_COMPLETO });
+    it('a etapa de saúde não deixa passar sem a resposta sobre lesão', async () => {
+        mockUseOnboarding({ draft: { ...DRAFT_COMPLETO, temLesao: undefined } });
         const user = userEvent.setup();
         renderPage();
 
@@ -168,7 +152,8 @@ describe('AthleteOnboardingPage', () => {
         await user.click(avancar());
 
         expect(await screen.findByText(/alguma lesão ou dor agora/i)).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Pular' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: /avançar/i })).toBeDisabled();
+        expect(screen.getByTestId('onboarding-falta')).toHaveTextContent('Falta: responder se há lesão ou dor.');
     });
 
     it('Voltar também salva o rascunho', async () => {
@@ -181,7 +166,7 @@ describe('AthleteOnboardingPage', () => {
         await user.click(screen.getByRole('button', { name: /voltar/i }));
 
         await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2));
-        expect(await screen.findByText(/há quanto tempo você corre/i)).toBeInTheDocument();
+        expect(await screen.findByText(/o que você quer com o treino/i)).toBeInTheDocument();
     });
 
     it('restaura o progresso salvo (retomar onboarding interrompido, CA8)', () => {
@@ -189,7 +174,6 @@ describe('AthleteOnboardingPage', () => {
         mockUseOnboarding({ draft });
         renderPage();
 
-        expect(screen.getByRole('radio', { name: 'Avançado' })).toHaveAttribute('aria-checked', 'true');
         // Objetivo fora dos presets reabre o campo livre com o texto salvo.
         expect(screen.getByLabelText('Seu objetivo')).toHaveValue('Correr uma maratona');
     });
@@ -262,39 +246,6 @@ describe('AthleteOnboardingPage', () => {
             expect(within(progresso).getByText('Você')).toBeInTheDocument();
             // Sem os rótulos dos cinco passos em linha (era o que cortava em 390px).
             expect(screen.queryByText('Relógio')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('contexto do coach (rota /coach/athletes/:atletaId/onboarding, coach-como-proxy)', () => {
-        it('repassa o atletaId da URL para useOnboarding em vez de resolver via getMe()', () => {
-            mockUseOnboarding();
-            renderPageComoCoach('atleta-77');
-
-            expect(useOnboarding).toHaveBeenCalledWith('atleta-77');
-        });
-
-        it('não recebe nenhum atletaId quando renderizada na rota do próprio atleta', () => {
-            mockUseOnboarding();
-            renderPage();
-
-            expect(useOnboarding).toHaveBeenCalledWith(undefined);
-        });
-
-        it('ao concluir, navega de volta para o perfil do atleta no coach (não ATHLETE_HOME) e não oferece cadastrar prova', async () => {
-            const concluir = vi.fn().mockResolvedValue({ status: 'COMPLETO' } as OnboardingConclusaoResult);
-            mockUseOnboarding({ draft: DRAFT_COMPLETO, concluir });
-            const user = userEvent.setup();
-            renderPageComoCoach('atleta-77');
-
-            await irAteAProva(user);
-            await user.click(screen.getByRole('radio', { name: 'Ainda não' }));
-            await user.click(screen.getByRole('button', { name: /concluir/i }));
-
-            const botaoVoltar = await screen.findByRole('button', { name: /voltar ao perfil do atleta/i });
-            expect(screen.queryByRole('link', { name: /cadastrar uma prova/i })).not.toBeInTheDocument();
-            await user.click(botaoVoltar);
-
-            expect(navigateMock).toHaveBeenCalledWith('/coach/athletes/atleta-77');
         });
     });
 });

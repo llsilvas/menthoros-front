@@ -1,7 +1,7 @@
 import { Box, Chip, Typography } from '@mui/material';
-import { format, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import type { TreinoRealizadoDto } from '../../../types/TreinoManual';
+import type { PlanLinkDto, TreinoRealizadoDto } from '../../../types/TreinoManual';
 import { TIPO_TREINO_LABELS } from '../../../types/TreinoManual';
 import { glassSx, surface, primary } from '../../../theme/tokens';
 import { rotuloGarmin } from '../../../utils/rotuloGarmin';
@@ -90,9 +90,37 @@ export function RecentTrainingsList({ treinos }: RecentTrainingsListProps) {
                             <MetricChip label="TSS" value={String(t.tssCalculado)} />
                         )}
                     </Box>
+
+                    {t.planLink && <PlanLinkLine link={t.planLink} />}
                 </Box>
             ))}
         </Box>
+    );
+}
+
+function PlanLinkLine({ link }: { link: PlanLinkDto }) {
+    if (link.state === 'UNLINKED') {
+        return (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Typography sx={{ color: surface[200], fontSize: '0.8rem', fontWeight: 600 }}>
+                    Não vinculada ao treino planejado do dia
+                </Typography>
+                <Typography sx={{ color: surface[400], fontSize: '0.75rem' }}>
+                    Se esta atividade era o treino do plano, fale com seu treinador.
+                </Typography>
+            </Box>
+        );
+    }
+    // Data malformada ou tipo sem rótulo não podem derrubar a lista nem mostrar o enum cru.
+    const data = link.plannedDate ? parseISO(link.plannedDate) : null;
+    const rotulo = link.plannedType ? TIPO_TREINO_LABELS[link.plannedType] : undefined;
+    const texto = data && isValid(data) && rotulo
+        ? `Treino planejado: ${rotulo} · ${format(data, "d 'de' MMM", { locale: ptBR })}`
+        : 'Vinculada ao treino planejado';
+    return (
+        <Typography sx={{ color: surface[200], fontSize: '0.8rem', fontWeight: 600 }}>
+            {texto}
+        </Typography>
     );
 }
 

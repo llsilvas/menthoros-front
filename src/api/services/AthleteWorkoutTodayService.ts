@@ -77,4 +77,34 @@ export class AthleteWorkoutTodayService {
             mediaType: 'application/json',
         });
     }
+
+    /** Confirma a proposta de parcial. 409 se o treino ou a proposta mudou; 422 se não vale mais. */
+    public static confirmPartialProposal(plannedWorkoutId: string, activityId: string, fraction: number): CancelablePromise<TreinoHoje> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/me/treinos/hoje/partial-proposal/confirm',
+            body: { plannedWorkoutId, activityId, fraction },
+            mediaType: 'application/json',
+        });
+    }
+
+    /** Recusa a proposta: ela não volta para este planejado. */
+    public static dismissPartialProposal(plannedWorkoutId: string): CancelablePromise<TreinoHoje> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/me/treinos/hoje/partial-proposal/dismiss',
+            body: { plannedWorkoutId },
+            mediaType: 'application/json',
+        });
+    }
+
+    /** Registra a primeira exibição (métrica). */
+    public static markPartialProposalShown(plannedWorkoutId: string): CancelablePromise<TreinoHoje> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/atletas/me/treinos/hoje/partial-proposal/shown',
+            body: { plannedWorkoutId },
+            mediaType: 'application/json',
+        });
+    }
 }

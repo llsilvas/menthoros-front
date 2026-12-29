@@ -53,6 +53,11 @@ const comoOpcao = <T extends string>(valor: unknown, opcoes: readonly T[]): T | 
 
 const parseDecimal = (texto: string): number => Number(texto.trim().replace(',', '.'));
 
+const vazio = (valor: unknown): boolean =>
+    valor === undefined
+    || (typeof valor === 'string' && !valor.trim())
+    || (Array.isArray(valor) && valor.length === 0);
+
 const getInitialFormData = (atleta?: Atleta): AtletaFormState => ({
     nome: typeof atleta?.nome === 'string' ? atleta.nome : "",
     email: typeof atleta?.email === 'string' ? atleta.email : "",
@@ -61,7 +66,7 @@ const getInitialFormData = (atleta?: Atleta): AtletaFormState => ({
     pesoKg: typeof atleta?.pesoKg === 'number' ? String(atleta.pesoKg) : "",
     alturaCm: typeof atleta?.alturaCm === 'number' ? String(atleta.alturaCm) : "",
     objetivo: typeof atleta?.objetivo === 'string' ? atleta.objetivo : "",
-    nivelExperiencia: comoOpcao(atleta?.nivelExperiencia, NIVEIS),
+    nivelExperiencia: atleta ? comoOpcao(atleta.nivelExperiencia, NIVEIS) : 'INICIANTE',
     diasDisponiveis: Array.isArray(atleta?.diasDisponiveis)
         ? atleta.diasDisponiveis.map(d => comoOpcao(d, DIAS)).filter((d): d is diaSemana => d !== '')
         : [],
@@ -70,22 +75,46 @@ const getInitialFormData = (atleta?: Atleta): AtletaFormState => ({
     descricaoLesao: typeof atleta?.descricaoLesao === 'string' ? atleta.descricaoLesao : "",
 });
 
-const toPayload = (form: AtletaFormState, id?: string): CreateAtleta | UpdateAtleta => {
-    const base: CreateAtleta = {
+/** Campo vazio não vai: o backend recusa texto em branco e trata ausência como "ainda não informado". */
+const toPayload = (form: AtletaFormState): CreateAtleta => {
+    const campos = {
         nome: form.nome,
         email: form.email,
         dataNascimento: form.dataNascimento,
-        sexo: form.sexo as Sexo,
-        pesoKg: parseDecimal(form.pesoKg),
-        alturaCm: parseDecimal(form.alturaCm),
+        sexo: form.sexo,
+        pesoKg: form.pesoKg.trim() ? parseDecimal(form.pesoKg) : undefined,
+        alturaCm: form.alturaCm.trim() ? parseDecimal(form.alturaCm) : undefined,
         objetivo: form.objetivo,
-        nivelExperiencia: form.nivelExperiencia as nivelExperiencia,
+        nivelExperiencia: form.nivelExperiencia,
         diasDisponiveis: form.diasDisponiveis,
-        diaPreferidoLongo: form.diaPreferidoLongo as diaSemana,
+        diaPreferidoLongo: form.diaPreferidoLongo,
         temLesao: form.temLesao,
-        descricaoLesao: form.descricaoLesao,
+        // a descrição só vale com a caixa marcada; escondida, o texto digitado não é intenção de gravar
+        descricaoLesao: form.temLesao ? form.descricaoLesao : undefined,
     };
-    return id ? { ...base, id } : base;
+    // e-mail passa mesmo vazio: na edição, apagá-lo é uma alteração que o PUT aceita
+    return Object.fromEntries(
+        Object.entries(campos).filter(([campo, valor]) => campo === 'email' || !vazio(valor)),
+    ) as unknown as CreateAtleta;
+};
+
+const mesmoValor = (a: unknown, b: unknown): boolean =>
+    Array.isArray(a) && Array.isArray(b)
+        ? a.length === b.length && a.every(v => b.includes(v))
+        : a === b;
+
+/**
+ * Edição envia só o que o treinador alterou (mais o nome): o PUT preserva o que não vai, então um
+ * formulário aberto há tempo não desfaz o que mudou no atleta nesse meio-tempo, lesão incluída.
+ */
+const toAlteracoes = (inicial: AtletaFormState, atual: AtletaFormState): UpdateAtleta => {
+    const payload = toPayload(atual);
+    const alterado = Object.fromEntries(
+        (Object.entries(payload) as [keyof AtletaFormState, unknown][])
+            .filter(([campo]) => !mesmoValor(inicial[campo], atual[campo])),
+    ) as UpdateAtleta;
+    if (alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
+    return { ...alterado, nome: atual.nome };
 };
 
 const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atleta }) => {
@@ -124,15 +153,20 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
 
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
+        const inicial = getInitialFormData(atleta);
+        // Na edição, vazio não é enviado: apagar um dado gravado seria ignorado em silêncio
+        const apagou = (campo: keyof AtletaFormState) => isEditMode && !vazio(inicial[campo]) && vazio(formData[campo]);
+        const invalido = (campo: 'pesoKg' | 'alturaCm') =>
+            apagou(campo) || (formData[campo].trim() !== '' && !(parseDecimal(formData[campo]) > 0));
+
         if (!formData.nome.trim()) newErrors.nome = 'Nome é obrigatório';
-        if (!formData.dataNascimento) newErrors.dataNascimento = 'Data de nascimento é obrigatória';
-        if (!formData.sexo) newErrors.sexo = 'Escolha o sexo';
-        if (!(parseDecimal(formData.pesoKg) > 0)) newErrors.pesoKg = 'Informe o peso';
-        if (!(parseDecimal(formData.alturaCm) > 0)) newErrors.alturaCm = 'Informe a altura';
-        if (!formData.objetivo.trim()) newErrors.objetivo = 'Objetivo é obrigatório';
-        if (!formData.nivelExperiencia) newErrors.nivelExperiencia = 'Escolha o nível de experiência';
-        if (formData.diasDisponiveis.length === 0) newErrors.diasDisponiveis = 'Marque ao menos um dia';
-        if (!formData.diaPreferidoLongo) newErrors.diaPreferidoLongo = 'Escolha o dia do treino longo';
+        if (!isEditMode && !formData.email.trim()) newErrors.email = 'E-mail é obrigatório';
+        if (apagou('dataNascimento')) newErrors.dataNascimento = 'Data de nascimento é obrigatória';
+        if (invalido('pesoKg')) newErrors.pesoKg = 'Informe o peso';
+        if (invalido('alturaCm')) newErrors.alturaCm = 'Informe a altura';
+        if (apagou('objetivo')) newErrors.objetivo = 'Objetivo é obrigatório';
+        if (apagou('diasDisponiveis')) newErrors.diasDisponiveis = 'Marque ao menos um dia';
+        if (apagou('diaPreferidoLongo')) newErrors.diaPreferidoLongo = 'Escolha o dia do treino longo';
         if (formData.temLesao && !formData.descricaoLesao.trim()) newErrors.descricaoLesao = 'Descrição da lesão é obrigatória';
 
         setErrors(newErrors);
@@ -149,7 +183,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
         setSubmitError(null);
 
         try {
-            await onSave(toPayload(formData, atleta?.id));
+            await onSave(atleta ? toAlteracoes(getInitialFormData(atleta), formData) : toPayload(formData));
             onClose();
         } catch (error) {
             setSubmitError(describeAthleteSaveError(error).message);
@@ -182,7 +216,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
             maxWidth="md"
             disableClose={loading}
             title={isEditMode ? 'Editar atleta' : 'Adicionar atleta'}
-            subtitle="Informe os dados para montar o plano de treino. Campos com * são obrigatórios."
+            subtitle={isEditMode ? 'Atualize os dados do atleta.' : 'Só nome e e-mail são obrigatórios. O plano é gerado depois de o cadastro ser completado.'}
             component="form"
             onSubmit={handleSubmit}
             dividers
@@ -207,16 +241,17 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField label="E-mail" name="email" type="email" value={formData.email} onChange={handleChange}
-                                helperText="Necessário para enviar o convite de acesso" fullWidth size="small" />
+                                error={Boolean(errors.email)} helperText={errors.email ?? 'Necessário para enviar o convite de acesso'}
+                                fullWidth required={!isEditMode} size="small" />
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField label="Data de nascimento" name="dataNascimento" type="date" value={formData.dataNascimento} onChange={handleChange}
-                                error={Boolean(errors.dataNascimento)} helperText={errors.dataNascimento} fullWidth required size="small"
+                                error={Boolean(errors.dataNascimento)} helperText={errors.dataNascimento} fullWidth size="small"
                                 slotProps={{ inputLabel: { shrink: true } }} />
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField select label="Sexo" name="sexo" value={formData.sexo} onChange={handleChange}
-                                error={Boolean(errors.sexo)} helperText={errors.sexo} fullWidth required size="small">
+                                error={Boolean(errors.sexo)} helperText={errors.sexo} fullWidth size="small">
                                 {SEXOS.map(op => <MenuItem key={op.value} value={op.value}>{op.label}</MenuItem>)}
                             </TextField>
                         </Grid>
@@ -228,22 +263,22 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                     <Grid container spacing={2}>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField label="Peso" name="pesoKg" value={formData.pesoKg} onChange={handleChange}
-                                error={Boolean(errors.pesoKg)} helperText={errors.pesoKg} fullWidth required size="small"
+                                error={Boolean(errors.pesoKg)} helperText={errors.pesoKg} fullWidth size="small"
                                 slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { endAdornment: <InputAdornment position="end">kg</InputAdornment> } }} />
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField label="Altura" name="alturaCm" value={formData.alturaCm} onChange={handleChange}
-                                error={Boolean(errors.alturaCm)} helperText={errors.alturaCm} fullWidth required size="small"
+                                error={Boolean(errors.alturaCm)} helperText={errors.alturaCm} fullWidth size="small"
                                 slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { endAdornment: <InputAdornment position="end">cm</InputAdornment> } }} />
                         </Grid>
                         <Grid size={12}>
                             <TextField label="Objetivo" name="objetivo" value={formData.objetivo} onChange={handleChange}
                                 placeholder="Ex.: completar a primeira meia maratona"
-                                error={Boolean(errors.objetivo)} helperText={errors.objetivo} fullWidth required size="small" />
+                                error={Boolean(errors.objetivo)} helperText={errors.objetivo} fullWidth size="small" />
                         </Grid>
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <TextField select label="Nível de experiência" name="nivelExperiencia" value={formData.nivelExperiencia} onChange={handleChange}
-                                error={Boolean(errors.nivelExperiencia)} helperText={errors.nivelExperiencia} fullWidth required size="small">
+                                error={Boolean(errors.nivelExperiencia)} helperText={errors.nivelExperiencia} fullWidth size="small">
                                 {NIVEIS.map(n => <MenuItem key={n} value={n}>{NIVEL_EXPERIENCIA_LABELS[n]}</MenuItem>)}
                             </TextField>
                         </Grid>
@@ -254,7 +289,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                     {secao('Disponibilidade e saúde')}
                     <Box role="group" aria-labelledby="dias-disponiveis-label" sx={{ mb: 2.5 }}>
                         <Typography id="dias-disponiveis-label" variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                            Dias disponíveis para treinar *
+                            Dias disponíveis para treinar
                         </Typography>
                         <Stack direction="row" flexWrap="wrap" gap={1}>
                             {DIAS.map(dia => {
@@ -272,7 +307,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                                 );
                             })}
                         </Stack>
-                        <FormHelperText error={Boolean(errors.diasDisponiveis)}>{errors.diasDisponiveis ?? 'Marque ao menos um dia.'}</FormHelperText>
+                        <FormHelperText error={Boolean(errors.diasDisponiveis)}>{errors.diasDisponiveis ?? 'Necessário para gerar o plano.'}</FormHelperText>
                     </Box>
                     <Grid container spacing={2}>
                         <Grid size={{ xs: 12, sm: 6 }}>
@@ -280,7 +315,7 @@ const AtletaDialog: React.FC<AtletaDialogProps> = ({ open, onClose, onSave, atle
                                 disabled={opcoesLongao.length === 0}
                                 error={Boolean(errors.diaPreferidoLongo)}
                                 helperText={errors.diaPreferidoLongo ?? (opcoesLongao.length === 0 ? 'Marque os dias primeiro' : 'Só aparecem os dias marcados acima.')}
-                                fullWidth required size="small">
+                                fullWidth size="small">
                                 {opcoesLongao.map(d => <MenuItem key={d} value={d}>{DIA_SEMANA_LABELS[d]}</MenuItem>)}
                             </TextField>
                         </Grid>

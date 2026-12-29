@@ -16,7 +16,7 @@ export interface RecordsBlockProps {
 export function RecordsBlock({ reading, provaConhecida }: RecordsBlockProps) {
   const { rows, proximaProva } = reading;
   return (
-    <ProgressBlockCard pergunta="O que já quebrei?" testId="progress-records">
+    <ProgressBlockCard pergunta="Meus Recordes" testId="progress-records">
       {rows.length === 0 ? (
         <Typography variant="body2" sx={{ color: surface[400] }}>Ainda sem recordes — eles aparecem aqui quando o primeiro cair.</Typography>
       ) : (

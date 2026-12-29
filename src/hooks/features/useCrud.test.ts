@@ -9,7 +9,7 @@ vi.mock('../../api/services/AtletasService');
 
 const ANA = { id: 'a1', nome: 'Ana Silva', objetivo: 'Correr 10K' } as Atleta;
 const NOVO = { nome: 'Ana Souza' } as CreateAtleta;
-const EDICAO: UpdateAtleta = { id: 'a1', nome: 'Ana Souza' };
+const EDICAO: UpdateAtleta = { nome: 'Ana Souza' };
 
 async function renderLoaded() {
   const view = renderHook(() => useCrud());
@@ -21,7 +21,6 @@ describe('useCrud — gravação de atleta', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(AtletasService.listarAtletas).mockResolvedValue([ANA]);
-    vi.mocked(AtletasService.buscarAtletaPorId).mockResolvedValue(ANA);
     vi.mocked(AtletasService.atualizarAtleta).mockResolvedValue(ANA);
     vi.mocked(AtletasService.cadastraAtleta).mockResolvedValue(ANA);
   });
@@ -30,7 +29,6 @@ describe('useCrud — gravação de atleta', () => {
 
   it.each([
     { caso: 'updateAtleta recusado no PUT', preparar: () => vi.mocked(AtletasService.atualizarAtleta).mockRejectedValue(recusa), operacao: 'update' },
-    { caso: 'updateAtleta com falha no GET anterior', preparar: () => vi.mocked(AtletasService.buscarAtletaPorId).mockRejectedValue(recusa), operacao: 'update' },
     { caso: 'createAtleta recusado', preparar: () => vi.mocked(AtletasService.cadastraAtleta).mockRejectedValue(recusa), operacao: 'create' },
   ])('$caso: rejeita com o erro original, sem loading nem banner', async ({ preparar, operacao }) => {
     preparar();
@@ -50,13 +48,13 @@ describe('useCrud — gravação de atleta', () => {
     expect(result.current.atletas).toEqual([ANA]);
   });
 
-  it('falha no GET anterior não chega a chamar o PUT', async () => {
-    vi.mocked(AtletasService.buscarAtletaPorId).mockRejectedValue(recusa);
+  it('updateAtleta envia só o que recebeu, sem buscar nem mesclar o atleta carregado', async () => {
     const { result } = await renderLoaded();
 
-    await act(async () => { await result.current.updateAtleta('a1', EDICAO).catch(() => undefined); });
+    await act(() => result.current.updateAtleta('a1', EDICAO));
 
-    expect(AtletasService.atualizarAtleta).not.toHaveBeenCalled();
+    expect(AtletasService.atualizarAtleta).toHaveBeenCalledWith('a1', EDICAO);
+    expect(AtletasService.buscarAtletaPorId).not.toHaveBeenCalled();
   });
 
   it.each(['update', 'create'])('%s com sucesso recarrega a lista', async (operacao) => {

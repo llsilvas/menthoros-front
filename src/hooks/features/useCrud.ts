@@ -68,17 +68,7 @@ export const useCrud = (): CrudOperations => {
     const updateAtleta = useCallback(async (id: string, data: UpdateAtleta): Promise<void> => {
         setState((prev: CrudState) => ({ ...prev, loading: true, error: null }));
         try {
-            const currentAtleta = await AtletasService.buscarAtletaPorId(id);
-            const updatedData = {
-                ...currentAtleta,
-                ...data,
-                nome: data.nome || currentAtleta.nome || '',
-                objetivo: data.objetivo || currentAtleta.objetivo || '',
-                nivelExperiencia: data.nivelExperiencia || currentAtleta.nivelExperiencia || 'INICIANTE',
-                diasDisponiveis: data.diasDisponiveis || currentAtleta.diasDisponiveis || []
-            };
-            
-            await AtletasService.atualizarAtleta(id, updatedData);
+            await AtletasService.atualizarAtleta(id, data);
             await loadAtletas();
         } catch (error) {
             // A recusa é exibida por quem chamou (o diálogo), não no banner da listagem.
