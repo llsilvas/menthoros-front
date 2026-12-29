@@ -113,7 +113,7 @@ const toAlteracoes = (inicial: AtletaFormState, atual: AtletaFormState): UpdateA
         (Object.entries(payload) as [keyof AtletaFormState, unknown][])
             .filter(([campo]) => !mesmoValor(inicial[campo], atual[campo])),
     ) as UpdateAtleta;
-    if (atual.temLesao && alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
+    if (alterado.temLesao) alterado.descricaoLesao = atual.descricaoLesao;
     return { ...alterado, nome: atual.nome };
 };
 

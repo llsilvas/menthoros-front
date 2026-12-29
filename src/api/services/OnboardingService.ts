@@ -34,7 +34,7 @@ export function normalizeProfile(perfil: AthleteOnboardingProfile): AthleteOnboa
 export class OnboardingService {
     /**
      * Salva (cria ou atualiza) o rascunho de onboarding — parcial ou completo.
-     * @throws ApiError 400 (validação), 403 (atleta tentando editar onboarding de outro), 404 (atleta não encontrado)
+     * @throws ApiError 400 (validação), 403 (não é o próprio atleta, inclusive TECNICO/ADMIN), 404 (atleta não encontrado)
      */
     public static async salvarRascunho(
         atletaId: string,
@@ -75,7 +75,8 @@ export class OnboardingService {
     /**
      * Conclui o onboarding: migra os dados do rascunho, cria/atualiza a prova alvo (CA13) e
      * calcula o baseline/score iniciais.
-     * @throws ApiError 400 (validação), 403 (acesso negado), 404 (atleta ou rascunho não encontrado), 409 (Atleta editado após o início do rascunho — reenviar o rascunho atualizado)
+     * @throws ApiError 400 (validação), 403 (não é o próprio atleta, inclusive TECNICO/ADMIN),
+     * 404 (atleta ou rascunho não encontrado), 422 (marca do relógio, resposta sobre lesão ou descrição da lesão faltando)
      */
     public static concluirOnboarding(
         atletaId: string,
@@ -91,7 +92,7 @@ export class OnboardingService {
                 400: 'Dados inválidos',
                 403: 'Acesso negado',
                 404: 'Atleta ou rascunho não encontrado',
-                409: 'Atleta foi editado após o início do rascunho',
+                422: 'Faltam dados para concluir o onboarding',
             },
         });
     }

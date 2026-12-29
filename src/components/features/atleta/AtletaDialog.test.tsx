@@ -173,6 +173,31 @@ describe('AtletaDialog', () => {
       expect(onSave).not.toHaveBeenCalled();
     });
 
+    it('edição trocando um campo por espaços bloqueia', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={atletaCadastrado()} />);
+
+      await user.clear(screen.getByLabelText('Objetivo'));
+      await user.type(screen.getByLabelText('Objetivo'), '   ');
+      await user.click(salvar());
+
+      expect(await screen.findByText('Objetivo é obrigatório')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('marcar a lesão na edição leva a descrição já gravada', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      const comDescricao = atletaCadastrado({ descricaoLesao: 'joelho' });
+      render(<AtletaDialog open onClose={vi.fn()} onSave={onSave} atleta={comDescricao} />);
+
+      await user.click(screen.getByRole('checkbox', { name: /les/i }));
+      await user.click(salvar());
+
+      expect(onSave).toHaveBeenCalledWith({ nome: 'Ana Silva', temLesao: true, descricaoLesao: 'joelho' });
+    });
+
     it('edição abre com as escolhas do cadastro', () => {
       render(<AtletaDialog open onClose={vi.fn()} onSave={vi.fn()} atleta={atletaCadastrado()} />);
 
