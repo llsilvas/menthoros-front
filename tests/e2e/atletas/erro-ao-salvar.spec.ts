@@ -39,7 +39,7 @@ async function mockarAtleta(page: Page) {
 
 async function recusarCorrigirESalvar(page: Page) {
   const dialogo = page.getByRole('dialog')
-  const objetivo = dialogo.getByLabel('Objetivo *')
+  const objetivo = dialogo.getByLabel('Objetivo')
   await objetivo.fill('Meia maratona')
   await dialogo.getByRole('button', { name: 'Salvar alterações' }).click()
 

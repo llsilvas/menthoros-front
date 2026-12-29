@@ -62,11 +62,12 @@ async function preencherCriacao(user: User) {
     await user.click(screen.getByRole('option', { name: opcao }));
   };
   await user.type(d.getByLabelText('Nome *'), 'Carla Souza');
-  await user.type(d.getByLabelText('Data de nascimento *'), '1993-05-15');
+  await user.type(d.getByLabelText('E-mail *'), 'carla@exemplo.com');
+  await user.type(d.getByLabelText('Data de nascimento'), '1993-05-15');
   await escolher(/sexo/i, 'Feminino');
-  await user.type(d.getByLabelText('Peso *'), '70');
-  await user.type(d.getByLabelText('Altura *'), '170');
-  await user.type(d.getByLabelText('Objetivo *'), 'Correr 10K');
+  await user.type(d.getByLabelText('Peso'), '70');
+  await user.type(d.getByLabelText('Altura'), '170');
+  await user.type(d.getByLabelText('Objetivo'), 'Correr 10K');
   await escolher(/nível de experiência/i, 'Intermediário');
   await user.click(d.getByRole('button', { name: 'Terça' }));
   await escolher(/dia do treino longo/i, 'Terça');
@@ -147,5 +148,17 @@ describe('AtletasList — recusa ao salvar', () => {
 
     await esperarFechar();
     expect(screen.getByRole('alert')).toHaveTextContent('Falha ao listar');
+  });
+});
+
+describe('AtletasList — atleta só com nome e e-mail', () => {
+  it('lista o atleta mínimo sem dias nem objetivo', async () => {
+    vi.mocked(AtletasService.listarAtletas).mockResolvedValue([
+      { id: 'm1', nome: 'Mina Costa', email: 'mina@exemplo.com', nivelExperiencia: 'INICIANTE', temLesao: false },
+    ]);
+    render(<AtletasList />);
+
+    expect(await screen.findByText('Mina Costa')).toBeInTheDocument();
+    expect(screen.getByText('Sem rotina definida')).toBeInTheDocument();
   });
 });

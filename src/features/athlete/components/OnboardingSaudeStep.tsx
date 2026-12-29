@@ -13,7 +13,7 @@ export interface OnboardingSaudeStepProps {
 }
 
 /**
- * Passo 3 — saúde. Tudo opcional: quem não tem nada a declarar pula. Campos de detalhe só
+ * Passo 3 — saúde. A resposta sobre lesão é obrigatória; histórico e data não. Campos de detalhe só
  * aparecem quando `temLesao` é sim (CA12 — dado sensível, visível ao próprio atleta e a
  * TECNICO/ADMIN do mesmo tenant).
  */
@@ -24,7 +24,6 @@ export function OnboardingSaudeStep({ draft, onChange }: OnboardingSaudeStepProp
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <OnboardingChipGroup
                 label="Você está com alguma lesão ou dor agora?"
-                optional
                 hint="Seu treinador usa isso para não prescrever o que pode piorar."
                 options={SIM_NAO_OPTIONS}
                 labels={SIM_NAO_LABELS}

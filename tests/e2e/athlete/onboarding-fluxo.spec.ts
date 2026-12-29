@@ -6,7 +6,7 @@ import { autenticarComPkce } from '../../fixtures/pkceAuth'
  *
  * Fluxo crítico (é a entrada de dados que alimenta o motor de plano), então a cobertura é no
  * browser real: o que só aqui se prova é que o atleta chega ao onboarding pela Home, percorre os
- * cinco passos no celular com o mínimo obrigatório, pula o que é opcional, conclui SEM prova e o
+ * cinco passos no celular com o mínimo obrigatório, responde sobre lesão, conclui SEM prova e o
  * `POST /concluir` sai com corpo vazio — o contrato que o backend passou a aceitar.
  */
 
@@ -48,9 +48,9 @@ test.describe('Atleta — onboarding no celular', () => {
 
     // Celular: "Passo N de 5" no lugar do Stepper que cortava os passos 4 e 5.
     await expect(page.getByText('Passo 1 de 5')).toBeVisible()
-    await expect(page.getByText(/falta: há quanto tempo você corre e seu objetivo/i)).toBeVisible()
+    await expect(page.getByText(/falta: seu objetivo/i)).toBeVisible()
 
-    await page.getByRole('radio', { name: 'Iniciante' }).click()
+    await expect(page.getByRole('radio', { name: 'Iniciante' })).toHaveCount(0)
     await page.getByRole('radio', { name: 'Começar a correr com segurança' }).click()
     await expect(page.getByText(/^falta:/i)).toHaveCount(0)
     await page.getByRole('button', { name: 'Avançar' }).click()
@@ -61,7 +61,9 @@ test.describe('Atleta — onboarding no celular', () => {
     await page.getByRole('button', { name: 'Avançar' }).click()
 
     await expect(page.getByText('Passo 3 de 5')).toBeVisible()
-    await page.getByRole('button', { name: 'Pular' }).click()
+    await expect(page.getByRole('button', { name: 'Avançar' })).toBeDisabled()
+    await page.getByRole('radio', { name: 'Não', exact: true }).click()
+    await page.getByRole('button', { name: 'Avançar' }).click()
 
     await expect(page.getByText('Passo 4 de 5')).toBeVisible()
     await page.getByRole('radio', { name: 'Outro' }).click()
@@ -78,7 +80,7 @@ test.describe('Atleta — onboarding no celular', () => {
     expect(chamadas.conclusao).toEqual({})
     const ultimoRascunho = chamadas.rascunhos.at(-1)
     expect(ultimoRascunho).toMatchObject({
-      nivelExperiencia: 'INICIANTE',
+      temLesao: false,
       objetivo: 'Começar a correr com segurança',
       diasDisponiveis: ['SEGUNDA', 'QUARTA'],
       dispositivoMarca: 'OUTRO',
@@ -96,12 +98,12 @@ test.describe('Atleta — onboarding no celular', () => {
     await autenticarComPkce(page, { roles: ['ATLETA'] })
     await page.goto('/#/athlete/onboarding')
 
-    await page.getByRole('radio', { name: 'Intermediário' }).click()
     await page.getByRole('radio', { name: 'Completar minha primeira prova' }).click()
     await page.getByRole('button', { name: 'Avançar' }).click()
     await page.getByRole('checkbox', { name: 'Sábado' }).click()
     await page.getByRole('button', { name: 'Avançar' }).click()
-    await page.getByRole('button', { name: 'Pular' }).click()
+    await page.getByRole('radio', { name: 'Não', exact: true }).click()
+    await page.getByRole('button', { name: 'Avançar' }).click()
     await page.getByRole('radio', { name: 'Garmin' }).click()
     await page.getByRole('button', { name: 'Avançar' }).click()
 
