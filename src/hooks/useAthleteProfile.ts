@@ -49,7 +49,9 @@ export const useAthleteProfile = (atletaId: string | undefined) => {
         try {
             const data = await CoachAthleteProfileService.getProfile(atletaId);
             if (!isCurrent()) return;
-            setState({ forId: atletaId, profile: data, isLoading: false, error: null, errorKind: null });
+            // O backend omite campos nulos (NON_NULL): sem plano na semana, `planoVigente` nem vem.
+            const profile = { ...data, planoVigente: data.planoVigente ?? null };
+            setState({ forId: atletaId, profile, isLoading: false, error: null, errorKind: null });
         } catch (err) {
             if (!isCurrent()) return;
             const isTimeout = err instanceof ApiError && (err.status === 504 || err.status === 408);

@@ -47,6 +47,17 @@ describe('useAthleteProfile', () => {
         expect(result.current.isLoading).toBe(false);
     });
 
+    it('entrega planoVigente null quando a API omite o campo (atleta sem plano na semana)', async () => {
+        const semPlano: Partial<AtletaPerfilCoachDto> = { ...STUB };
+        delete semPlano.planoVigente;
+        vi.mocked(CoachAthleteProfileService.getProfile).mockResolvedValue(semPlano as AtletaPerfilCoachDto);
+
+        const { result } = renderHook(() => useAthleteProfile('uuid-1'));
+        await act(async () => {});
+
+        expect(result.current.profile?.planoVigente).toBeNull();
+    });
+
     it('reflete dados de cobrança do perfil sem invalidação extra (fetch-on-mount, critério de aceite 5)', async () => {
         vi.mocked(CoachAthleteProfileService.getProfile).mockResolvedValue({
             ...STUB,
